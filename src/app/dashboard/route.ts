@@ -3,7 +3,10 @@ import dashboardDocument from './document';
 export const dynamic = 'force-dynamic';
 
 export function GET() {
-  return new Response(dashboardDocument, {
+  const document = dashboardDocument
+    .replace('</head>', '<link rel="stylesheet" href="/dashboard-enhancements.css"></head>')
+    .replace('</body>', '<script src="/dashboard-enhancements.js" defer></script></body>');
+  return new Response(document, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'private, no-store',
