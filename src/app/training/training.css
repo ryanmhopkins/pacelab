@@ -1,0 +1,60 @@
+.training-workspace {display:flex;min-height:100vh;background:var(--bg-canvas);color:var(--ink);font-size:14px;}
+.training-sidebar {width:220px;flex-shrink:0;padding:28px 18px;background:var(--bg-solid);border-right:1px solid var(--border);display:flex;gap:10px;flex-direction:column;}
+.training-brand {font-size:24px;font-weight:700;letter-spacing:-1px;margin-bottom:32px;}
+.training-brand span {color:var(--accent);}
+.training-sidebar>button,.training-sidebar>a:not(.training-brand){padding:10px 14px;text-align:left;border-radius:12px;background:transparent;border:0;color:var(--ink-secondary);}
+.training-sidebar>.active {background:var(--accent-soft);color:var(--accent);}
+.training-sidebar>p {margin-top:auto;}
+.training-main {padding:32px;max-width:1600px;width:100%;min-width:0;}
+.training-header {display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px;}
+.training-header h1 {font-size:28px;font-weight:650;letter-spacing:-1px;}
+.training-eyebrow {color:var(--ink-muted);font-size:12px;margin-bottom:6px;}
+.training-workspace button {cursor:pointer;}
+.training-workspace input,.training-workspace select,.training-workspace textarea {border:1px solid var(--border-strong);border-radius:9px;background:var(--bg-solid);color:var(--ink);padding:9px 11px;min-width:0;max-width:100%;font-size:13px;}
+.training-workspace label {display:flex;flex-direction:column;gap:7px;color:var(--ink-secondary);font-size:12px;}
+.training-workspace select {appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink-muted) 50%),linear-gradient(135deg,var(--ink-muted) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 12px) 50%;background-size:4px 4px;background-repeat:no-repeat;padding-right:28px;}
+.training-workspace button {border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--bg-solid);}
+.training-workspace .training-primary {background:var(--accent);color:#fff;border-color:var(--accent);border-radius:20px;padding:10px 18px;white-space:nowrap;}
+.training-workspace button:disabled {opacity:.5;cursor:wait;}
+.training-toolbar {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0;}
+.training-toolbar h2 {margin-right:auto;}
+.training-calendar-scroll {overflow-x:auto;}
+.training-calendar {display:grid;grid-template-columns:repeat(7,minmax(125px,1fr));background:var(--border);gap:1px;border:1px solid var(--border);border-radius:16px;overflow:hidden;min-width:880px;}
+.training-day-heading {padding:12px;background:var(--bg-subtle);font-size:11px;color:var(--ink-muted);}
+.training-day {padding:10px;background:var(--bg-solid);min-height:150px;}
+.training-day.today {background:var(--accent-soft);}
+.training-day-label {display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink-secondary);margin-bottom:12px;}
+.training-day-label button {border:0;padding:1px 5px;background:transparent;}
+.training-workspace .training-plan {text-align:left;padding:9px;border:1px dashed var(--accent-border);width:100%;display:grid;gap:4px;margin-top:8px;font-size:12px;color:var(--accent);background:var(--accent-soft);}
+.training-completed {background:var(--bg-subtle);padding:9px;border-radius:8px;margin-top:8px;display:grid;gap:4px;font-size:12px;}
+.training-workspace small {font-size:11px;color:var(--ink-secondary);font-weight:400;}
+.training-plan.status-on-target {border-style:solid;border-color:#16A34A;}
+.training-plan.status-adjusted {border-style:solid;border-color:#D96B27;}
+.training-plan.status-off-target {border-style:solid;border-color:#E11D48;}
+.training-summary {display:flex;gap:24px;font-size:12px;color:var(--ink-secondary);margin-top:16px;}
+.training-muted {color:var(--ink-secondary);font-size:12px;line-height:1.7;margin:12px 0;}
+.training-error {color:#E11D48;background:var(--bg-solid);padding:14px;border:1px solid #E11D48;border-radius:12px;margin:12px 0;}
+.training-notice {color:var(--accent);padding:12px 0;}
+.training-card {background:var(--bg-solid);padding:26px;border:1px solid var(--border);border-radius:18px;margin:20px 0;}
+.training-card h2,.training-builder h2 {font-size:19px;font-weight:600;letter-spacing:-.5px;}
+.training-stats {display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.training-stats>div {background:var(--bg-solid);padding:22px;border:1px solid var(--border);border-radius:16px;}
+.training-stats span {display:block;font-size:12px;color:var(--ink-secondary);margin-bottom:8px;}
+.training-stats strong {font-size:28px;font-weight:600;letter-spacing:-1px;}
+.training-fitness-chart {height:330px;margin:22px 0;}
+.training-activity-row {display:flex;align-items:center;gap:20px;border-bottom:1px solid var(--border);padding:16px 0;}
+.training-activity-row>div {margin-right:auto;display:grid;gap:6px;}
+.training-activity-row input {width:80px;}
+.training-form-grid {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0;}
+.training-span {grid-column:1/-1;}
+.training-workspace textarea {min-height:90px;}
+.import-card {max-width:700px;}
+.import-card form {display:grid;gap:18px;margin:24px 0;}
+.training-overlay {position:fixed;inset:0;z-index:100;background:rgba(10,16,28,.55);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px;}
+.training-builder {width:100%;max-width:1050px;max-height:calc(100dvh - 40px);overflow:auto;background:var(--bg-solid);padding:28px;border-radius:20px;border:1px solid var(--border);animation:modal-in .22s ease-out;}
+.training-builder h3 {margin:22px 0 12px;font-weight:600;}
+.training-step {display:flex;align-items:flex-end;gap:10px;margin:14px 0;flex-wrap:wrap;}
+.training-step label {flex:1;min-width:85px;}
+.training-step input {width:100%;}
+.training-step-preview {height:50px;display:flex;gap:3px;border-radius:8px;overflow:hidden;background:var(--bg-subtle);}
+@media(max-width:800px){.training-workspace{flex-direction:column;}.training-sidebar{width:100%;flex-direction:row;flex-wrap:wrap;padding:14px;gap:4px;}.training-brand{width:100%;margin:0 0 10px;}.training-sidebar>p{display:none;}.training-main{padding:18px;}.training-header h1{font-size:23px;}.training-stats{grid-template-columns:1fr;gap:10px;}.training-form-grid{grid-template-columns:1fr;}.training-activity-row{flex-wrap:wrap;}}

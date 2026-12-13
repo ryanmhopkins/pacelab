@@ -774,164 +774,7 @@
       description=demo?'Example health data for exploring the dashboard.':'Your synced health records in this date range.';
       if(id==='steps'){
         unit='steps';
-        lastInsights.days.filter(day=>day.steps!==null).forEach(day=>values.push({label:dayLabel(day.date),value:day.steps,
-          source:day.sources.map(source=>providerNames[source]||source).join(' + '),note:day.estimated?'Estimated':'Recorded intervals'}));
-      }
-      if(id==='sleep'){
-        unit='hours';
-        lastInsights.sleep.forEach(row=>values.push({label:dayLabel(row.ended_at),value:row.value/60,source:providerNames[row.provider]||row.provider,note:'Time asleep'}));
-      }
-      if(id==='vo2max'){
-        unit='ml/kg/min';
-        lastInsights.vo2max.filter(row=>row.sport===settings.vo2Sport).forEach(row=>values.push({label:dayLabel(row.started_at),value:row.value,source:providerNames[row.provider]||row.provider,note:row.sport+' · device estimate'}));
-      }
-      if(id==='load'){
-        unit='AU';
-        const daily=new Map(lastInsights.days.map(day=>[dateKey(day.date),0]));
-        lastInsights.load.filter(row=>Number.isFinite(row.value)).forEach(row=>{
-          const key=dateKey(row.started_at);daily.set(key,(daily.get(key)||0)+row.value);
-        });
-        daily.forEach((value,label)=>values.push({label,value,source:'Canonical workout load',note:'Daily total'}));
-      }
-      return {values,unit,description};
-    }
-    const groups=getFilteredGroups().filter(group=>id!=='progress'||(group.date>='2026-11-29'&&group.date<='2026-12-05'));
-    if(id==='mix'){
-      unit='min';
-      const categories=new Map();
-      groups.forEach(group=>{const category=getSport(group.sport).category;categories.set(category,(categories.get(category)||0)+getPrimary(group).durationMin);});
-      categories.forEach((value,category)=>values.push({label:category.replaceAll('_',' '),value,source:'Canonical workouts'}));
-      return {values,unit,description};
-    }
-    if(id==='wearables'){
-      unit='workouts';
-      devices.forEach(device=>values.push({label:device.name,value:device.count,source:device.connected?'Example connection':'Disconnected',note:device.lastSync}));
-      return {values,unit,description:'Example wearable connections and sync history. Live provider authorization is pending.'};
-    }
-    if(id==='plan' || id==='compliance'){
-      unit=id==='compliance'?'%':'min';
-      plannedWorkouts.forEach(plan=>values.push({label:dayLabel(plan.date+'T12:00:00'),value:id==='compliance'?(plan.matchedGroupId?100:0):plan.targetDur,
-        source:plan.title,note:plan.matchedGroupId?'Matched to a workout':'Planned'}));
-      return {values,unit,description:'Planned sessions and their matched canonical workouts.'};
-    }
-    if(id==='heart-rate')unit='bpm';
-    if(id==='distance' || (id==='activity' && chartMetric==='distance'))unit=settings.athlete?.units==='metric'?'km':'mi';
-    groups.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(group=>{
-      const primary=getPrimary(group);
-      let value=primary.durationMin;
-      if(unit==='bpm')value=primary.avgHr;
-      if(unit==='mi' || unit==='km')value=primary.distanceMi*(unit==='km'?1.609344:1);
-      values.push({label:dayLabel(group.date+'T12:00:00'),value,source:group.title,note:primary.model,hr:primary.avgHr,distance:primary.distanceMi});
-    });
-    return {values,unit,description};
-  }
-
-  const metricOverlay=document.createElement('div');
-  metricOverlay.className='overlay';
-  metricOverlay.id='metric-detail-overlay';
-  metricOverlay.innerHTML='<div class="modal metric-detail-modal" role="dialog" aria-modal="true" aria-labelledby="metric-detail-heading"><button class="modal-close" aria-label="Close metric details">×</button><h2 id="metric-detail-heading"></h2><div class="metric-detail-body"></div></div>';
-  document.body.append(metricOverlay);
-  let metricReturnFocus;
-  function openMetric(id) {
-    if(editing || id==='welcome')return;
-    metricReturnFocus=document.activeElement;
-    const metric=metricSeries(id);
-    document.getElementById('metric-detail-heading').textContent=labels[id];
-    const card=grid.querySelector('[data-module="'+id+'"]');
-    const display=card.querySelector('.health-value,.kpi-val,#weekly-pct')?.textContent.trim();
-    const body=metricOverlay.querySelector('.metric-detail-body');
-    body.innerHTML='<span class="health-badge">'+(['steps','sleep','vo2max','load','workout-streak','goal-streak'].includes(id)&&!demo?'Synced data':'Example data')+'</span>'+
-      (display?'<div class="metric-detail-summary">'+escape(display)+'</div>':'')+
-      '<p class="health-caption">'+escape(metric.description)+'</p>'+
-      (metric.values.length?metricVisualization(id,metric)+
-        '<div class="chart-tip">Move across the chart or focus a point to inspect values.</div><div class="metric-detail-table-wrap"><table class="metric-detail-table"><thead><tr><th>Date / category</th><th>Value</th><th>Source / workout</th><th>Details</th></tr></thead><tbody>'+
-        metric.values.map(row=>'<tr><td>'+escape(row.label)+'</td><td>'+escape(Number(row.value.toFixed(1))+' '+metric.unit)+'</td><td>'+escape(row.source||'—')+'</td><td>'+escape(row.note||'—')+'</td></tr>').join('')+'</tbody></table></div>':
-        '<div class="health-empty"><strong>No readings available</strong><p class="health-caption">Choose example health data to preview this metric, or connect a compatible provider.</p></div>');
-    if(id==='heart-rate' && settings.athlete){
-      const profile=settings.athlete.hr.general;
-      const values=profile.bounds.map(bound=>{
-        if(profile.method==='custom')return bound;
-        if(profile.method==='threshold')return profile.threshold===null?null:profile.threshold*bound/100;
-        if(settings.maxHr===null)return null;
-        if(profile.method==='max')return settings.maxHr*bound/100;
-        return settings.restingHr===null?null:settings.restingHr+(settings.maxHr-settings.restingHr)*bound/100;
-      });
-      body.insertAdjacentHTML('beforeend','<h3 class="account-section-title">Your heart-rate zones</h3><p class="health-caption">'+(values.some(value=>value===null)?'Set your reference HR values in Settings to calculate zones.':values.slice(0,-1).map((value,index)=>'Z'+(index+1)+' '+Math.round(value)+'–'+Math.round(values[index+1])+' bpm').join(' · '))+'</p>');
-    }
-    hideTooltip();
-    metricOverlay.classList.add('open');
-    metricOverlay.querySelector('.modal-close').focus();
-  }
-  function closeMetric(){metricOverlay.classList.remove('open');hideTooltip();metricReturnFocus?.focus();}
-  metricOverlay.querySelector('.modal-close').onclick=closeMetric;
-  metricOverlay.onclick=event=>{if(event.target===metricOverlay)closeMetric();};
-  metricOverlay.addEventListener('focusin',chartTooltip);
-  metricOverlay.addEventListener('keydown',event=>{
-    if(event.key==='Escape')closeMetric();
-    if(event.key!=='Tab')return;
-    const items=[...metricOverlay.querySelectorAll('button,[tabindex="0"]')];
-    const first=items[0],last=items.at(-1);
-    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-    if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
-  });
-  [...grid.children].forEach(card=>{
-    const id=card.dataset.module;
-    if(id==='welcome')return;
-    card.tabIndex=0;
-    card.setAttribute('role','group');
-    card.setAttribute('aria-label',labels[id]+' metric');
-    const expand=document.createElement('button');
-    expand.className='metric-expand';
-    expand.type='button';
-    expand.setAttribute('aria-label','Expand '+labels[id]);
-    expand.textContent='↗';
-    expand.onclick=event=>{event.stopPropagation();openMetric(id);};
-    card.append(expand);
-  });
-  grid.addEventListener('click',event=>{
-    if(editing || event.target.closest('button,input,select,textarea,a,summary,details,[onclick]'))return;
-    const card=event.target.closest('[data-module]');
-    if(card)openMetric(card.dataset.module);
-  });
-  grid.addEventListener('keydown',event=>{
-    const card=event.target.closest('[data-module]');
-    if(card && event.target===card && ['Enter',' '].includes(event.key)){
-      event.preventDefault();openMetric(card.dataset.module);
-    }
-  });
-  legacyChartData();
-
-
-  const originalTelemetry = buildTelemetry;
-  buildTelemetry = function(record, sportSlug) {
-    const telemetry = originalTelemetry(record, sportSlug);
-    if (!settings.athlete) return telemetry;
-    const sport = sportSlug.includes('cycl') ? 'cycling' : sportSlug.includes('swim') ? 'swimming' :
-      ['running','indoor_running','trail_running'].includes(sportSlug) ? 'running' : 'general';
-    const profile = settings.athlete.hr[sport];
-    const limits = profile.bounds.map(bound => {
-      if (profile.method === 'custom') return bound;
-      if (profile.method === 'threshold') return profile.threshold === null ? null : profile.threshold * bound / 100;
-      if (settings.maxHr === null) return null;
-      if (profile.method === 'max') return settings.maxHr * bound / 100;
-      return settings.restingHr === null ? null : settings.restingHr + (settings.maxHr-settings.restingHr) * bound / 100;
-    });
-    if (limits.some(value => value === null)) return telemetry;
-    const counts = Array(profile.bounds.length-1).fill(0);
-    telemetry.pts.slice(0,-1).forEach(point => {
-      let index = limits.slice(1).findIndex(limit => point.hr < limit);
-      if (index < 0) index = counts.length-1;
-      counts[index]++;
-    });
-    const colors = ['#94A3B8','#3B66F5','#16A34A','#D96B27','#E11D48'];
-    const zones = counts.map((count,index) => ({
-      name:'Z'+(index+1),
-      range:Math.round(limits[index])+'–'+Math.round(limits[index+1])+' bpm',
-      pct:Math.round(count / (telemetry.pts.length-1) * 100),
-      mins:Number((record.durationMin * count / (telemetry.pts.length-1)).toFixed(1)),
-      color:colors[index % colors.length],
-    }));
-    return {...telemetry,zones};
+        lastInsights.days.filter(day=>day.steps!==null).forEach(day=>values.push({label…2478 tokens truncated…    return {...telemetry,zones};
   };
 
   function dateKey(value) {
@@ -1025,5 +868,14 @@
     document.dispatchEvent(new Event('pacelab-settings-ready'));
     loadInsights();
   }
+  const realCalendarButton=document.querySelector('.nav-btn[data-view="calendar"]');
+  if(realCalendarButton) realCalendarButton.onclick=()=>{location.href='/training';};
+  const trainingLinks=document.createElement('div');
+  trainingLinks.className='nav';
+  trainingLinks.innerHTML='<a class="nav-btn" href="/training?view=fitness">Fitness & load</a><a class="nav-btn" href="/training?view=import">Import workouts</a><a class="nav-btn" href="/training?view=wellness">Daily check-in</a>';
+  document.querySelector('.sidebar .nav').append(trainingLinks);
+  document.querySelectorAll('#view-dashboard [onclick*="openPlanModal"]').forEach(button=>{
+    button.onclick=()=>{location.href='/training?plan=1';};
+  });
   initialize();
 })();
