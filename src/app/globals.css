@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --bg-canvas: #F3F6FD;
+    --bg-surface: rgba(255, 255, 255, 0.94);
+    --bg-solid: #FFFFFF;
+    --bg-subtle: #EEF2FB;
+    --border: #E4EAF6;
+    --border-strong: #CBD5E9;
+    --ink: #1E2433;
+    --ink-secondary: #5D6B82;
+    --ink-muted: #8A96AC;
+    --accent: #3B66F5;
+    --accent-hover: #2E55DC;
+    --accent-soft: #EBF0FF;
+    --accent-border: #B8C9FD;
+    --green: #16A34A;
+    --green-soft: #ECFDF3;
+    --orange: #D96B27;
+    --orange-soft: #FFF3EB;
+    --red: #E11D48;
+    --red-soft: #FFF1F3;
+    --indigo: #5B5CE6;
+    --indigo-soft: #F0F0FF;
+    --teal: #0D9488;
+    --teal-soft: #F0FDFA;
+    --card-cardio: #4B6382;
+    --card-strength: #232732;
+    --card-conditioning: #B8523B;
+    --card-mind: #5B63A6;
+    --card-walk: #C86A42;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --shadow-card: 0 2px 10px rgba(30, 36, 51, 0.035);
+    --shadow-modal: 0 24px 60px rgba(30, 36, 51, 0.16);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 18% 8%, rgba(167, 192, 255, 0.24), transparent 36%),
+      radial-gradient(circle at 86% 12%, rgba(196, 181, 253, 0.18), transparent 34%),
+      var(--bg-canvas);
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
