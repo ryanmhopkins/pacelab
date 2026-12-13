@@ -15,12 +15,12 @@ export function exampleData(bounds: number[]) {
         granularity:'interval',sport:'general' });
       observations.push({ id: 'sleep-'+provider+i, external_id:'example-sleep-'+i, provider,kind:'sleep',
         started_at: new Date(bounds[i]-1*3600000).toISOString(),ended_at:new Date(bounds[i]+7*3600000).toISOString(),
-        value: [425,450,390,475,440,460,430][cycle]+index*5,granularity:'interval',sport:'general' });
+        value: [425,495,480,475,510,460,490][cycle]+index*5,granularity:'interval',sport:'general' });
     }
     if (dayIndex%3 === 0) {
       for (const [offset,sport] of ['running','cycling','general'].entries()) {
         observations.push({ id: 'vo2-'+sport+i, external_id:'example-vo2-'+sport+i, provider:offset === 2 ? 'apple_health' : 'garmin', kind:'vo2max',
-          started_at:date, ended_at:date, value:45+(dayIndex%30)*.08+offset*1.2, granularity:'point', sport });
+          started_at:date, ended_at:date, value:46+Math.sin(dayIndex/12)*1.2+offset*1.2, granularity:'point', sport });
       }
     }
     if (cycle !== 0) activities.push({ id:'example-workout-'+i,started_at:date,

@@ -120,6 +120,6 @@ export function activityLoad(activity: Activity, settings: HealthSettings) {
 
 export function trainingLoad(activities: Activity[], settings: HealthSettings) {
   return [...new Map(activities.map(row => [row.id, row])).values()].map(row => ({
-    id: row.id, date: row.started_at.slice(0, 10), started_at: row.started_at, ...activityLoad(row, settings),
+    id: row.id, duration_min: row.duration_min, date: row.started_at.slice(0, 10), started_at: row.started_at, ...activityLoad(row, settings),
   }));
 }

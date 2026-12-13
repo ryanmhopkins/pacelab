@@ -9,24 +9,35 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
   const start = Number(req.nextUrl.searchParams.get('start'));
   const end = Number(req.nextUrl.searchParams.get('end'));
-  if (!start || !end || !Number.isFinite(start) || !Number.isFinite(end) || end <= start || end-start > 32*86400000) {
+  if (!start || !end || !Number.isFinite(start) || !Number.isFinite(end) || end <= start || end-start > 100*86400000) {
     return NextResponse.json({ error: 'Invalid date range' }, { status: 400 });
   }
   // Day boundaries are supplied by the browser in the user's local timezone, including DST.
   const bounds = (req.nextUrl.searchParams.get('days') || '').split(',').map(Number);
-  if (bounds.length < 2 || bounds.length > 32 || bounds[0] !== start || bounds.at(-1) !== end ||
+  if (bounds.length < 2 || bounds.length > 101 || bounds[0] !== start || bounds.at(-1) !== end ||
       bounds.some((v,i) => !Number.isFinite(v) || (i > 0 && (v-bounds[i-1] < 23*3600000 || v-bounds[i-1] > 25*3600000)))) {
     return NextResponse.json({ error: 'Invalid daily boundaries' }, { status: 400 });
   }
+  async function fetchWellness() {
+    const rows: Observation[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const page = await db.from('wellness_observations')
+        .select('id,provider,external_id,kind,started_at,ended_at,value,granularity,sport')
+        .eq('user_id', user!.id).gte('ended_at', new Date(start).toISOString())
+        .lt('started_at', new Date(end).toISOString())
+        .order('started_at').order('id').range(offset, offset + 999);
+      if (page.error) return { data: rows, error: page.error };
+      rows.push(...page.data as Observation[]);
+      if (page.data.length < 1000) return { data: rows, error: null };
+    }
+  }
   const [wellness, groups, preferences] = await Promise.all([
-    db.from('wellness_observations').select('id,provider,external_id,kind,started_at,ended_at,value,granularity,sport')
-      .eq('user_id',user.id).gte('ended_at',new Date(start).toISOString()).lt('started_at',new Date(end).toISOString())
-      .order('started_at').limit(20001),
+    fetchWellness(),
     db.from('workout_groups').select('id,started_at,primary_activity_id,rpe,raw_activities(id,duration_sec,avg_hr_bpm)')
       .eq('user_id',user.id).gte('started_at',new Date(start).toISOString()).lt('started_at',new Date(end).toISOString()).limit(2001),
     db.from('dashboard_preferences').select('settings').eq('user_id',user.id).maybeSingle(),
   ]);
-  if (wellness.error || groups.error || preferences.error || (wellness.data?.length || 0) > 20000 ||
+  if (wellness.error || groups.error || preferences.error ||
       (groups.data?.length || 0) > 2000) return NextResponse.json({ error: 'Insights could not be loaded completely' }, { status: 500 });
   const settings = preferences.data?.settings || {};
   const priority = settings.priority || ['garmin','coros','apple_health','suunto','zepp','fitbit'];

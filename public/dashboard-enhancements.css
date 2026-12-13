@@ -199,3 +199,87 @@ svg text {fill:var(--ink-muted);}
 .chart-bar.chart-hovered {stroke:none!important;}
 #donut-chart circle.chart-hovered {fill:none!important;stroke-width:18;}
 .hero-actions[hidden] {display:none!important;}
+/* A consistent three-stat / two-column overview rhythm. */
+.legacy-compliance,.sync-pill[hidden] {display:none!important;}
+#dashboard-modules {gap:20px;grid-auto-flow:row;}
+#dashboard-modules > .dashboard-module {grid-column:span 6;min-height:360px;padding:22px;border-radius:18px;box-sizing:border-box;}
+#dashboard-modules > [data-module="welcome"] {grid-column:span 12;min-height:0;padding:4px 0 12px;box-shadow:none;}
+#dashboard-modules > [data-module="time"],
+#dashboard-modules > [data-module="distance"],
+#dashboard-modules > [data-module="heart-rate"] {grid-column:span 4;min-height:140px;align-items:center;}
+#dashboard-modules > [data-module="recent"] {grid-column:span 12;min-height:0;}
+#dashboard-modules > [data-module="workout-streak"],
+#dashboard-modules > [data-module="goal-streak"] {min-height:380px;}
+.dashboard-module .card-header {min-height:36px;align-items:flex-start;margin-bottom:12px;}
+.dashboard-module .health-value {font-size:30px;margin:10px 0 5px;}
+.dashboard-module .health-chart {height:155px;margin:12px 0 8px;}
+.dashboard-module details.load-method {display:none;}
+.dashboard-module .health-sources {margin-top:7px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dashboard-module .chart-tip {font-size:11px;}
+.dashboard-module[data-module="progress"] .pill-bars {height:210px;padding-top:16px;}
+.dashboard-module[data-module="progress"] .pill-track {height:150px;}
+.dashboard-module[data-module="progress"] .pill-col {flex:1;}
+.dashboard-module[data-module="mix"] .donut-wrap {min-height:240px;justify-content:space-around;}
+.dashboard-module[data-module="activity"] #spline-chart {min-height:230px;display:flex;align-items:center;}
+.dashboard-module[data-module="activity"] #spline-chart svg {width:100%;}
+.dashboard-module[data-module="plan"] .goal-list {gap:23px;margin-top:25px;}
+.visualization-lollipop svg,.visualization-radial svg {overflow:visible;}
+.viz-grid {stroke:var(--border);stroke-width:1;}
+.viz-target {stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 5;opacity:.65;}
+.health-chart svg text {fill:var(--ink-muted);font-size:11px;}
+.viz-center {fill:var(--ink)!important;font-size:27px!important;font-weight:650;letter-spacing:-1px;}
+.viz-area {animation:modal-in .5s var(--motion-ease);}
+.viz-ring-segment {transition:stroke-width .2s,opacity .2s;cursor:crosshair;}
+.viz-ring-segment:hover {stroke-width:24;}
+.viz-average {stroke:var(--accent)!important;}
+.viz-key {display:flex;gap:18px;font-size:11px;color:var(--ink-secondary);}
+.visualization-load .chart-bar {opacity:.22;}
+.visualization-load .chart-bar:hover {opacity:.65;}
+.metric-detail-body .visualization-lollipop {height:auto;max-height:360px;}
+.metric-detail-body .visualization-lollipop svg {max-height:360px;}
+.metric-detail-body .visualization-radial {height:250px;}
+.metric-detail-body .visualization-heatmap {height:auto;min-height:200px;}
+.streak-stat {display:flex;align-items:baseline;gap:8px;margin:16px 0 8px;}
+.streak-stat strong {font-size:30px;letter-spacing:-.04em;font-weight:650;}
+.streak-stat span {font-size:12px;color:var(--ink-secondary);}
+.streak-stat .streak-best {margin-left:auto;font-size:11px;}
+.dashboard-module .visualization-heatmap {height:175px;margin:8px 0;}
+.streak-cell {cursor:crosshair;transition:opacity .16s,stroke-width .16s;outline:none;}
+.streak-cell:hover,.streak-cell:focus {opacity:1;stroke:var(--ink);stroke-width:1.5;}
+.heatmap-key {display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--ink-muted);margin:0 0 12px;}
+.heatmap-legend {display:flex;gap:4px;align-items:center;}
+.heatmap-legend i {display:block;width:10px;height:10px;border-radius:2px;background:var(--accent);}
+.heatmap-legend i:nth-child(1){opacity:.1;}
+.heatmap-legend i:nth-child(2){opacity:.3;}
+.heatmap-legend i:nth-child(3){opacity:.6;}
+.goal-calendar-toolbar {display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.goal-calendar-toolbar .health-caption {font-size:10px;}
+[data-module="goal-streak"] .streak-stat {margin:10px 0 0;}
+[data-module="goal-streak"] .visualization-heatmap {height:145px;}
+.zone-table-head,.zone-row-edit {display:grid;grid-template-columns:32px minmax(65px,1fr) minmax(65px,1fr) minmax(130px,1.6fr) 65px;gap:10px;align-items:center;}
+.zone-table-head {font-size:10px;color:var(--ink-muted);margin-top:22px;padding:0 0 8px;border-bottom:1px solid var(--border);}
+.zone-row-edit {padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.zone-row-edit input {padding:8px 10px;font-size:13px;}
+.zone-row-edit input[readonly] {color:var(--ink-muted);background:var(--bg-subtle);}
+.zone-calculated {font-variant-numeric:tabular-nums;color:var(--ink-secondary);font-size:12px;}
+.zone-row-actions {display:flex;gap:5px;}
+.zone-row-actions button {border:1px solid var(--border-strong);background:var(--bg-subtle);border-radius:7px;width:28px;height:28px;cursor:pointer;}
+.zone-row-actions button:hover {border-color:var(--accent);color:var(--accent);}
+.add-zone {margin-top:8px;font-size:12px;padding:7px 12px;}
+.zone-editor {gap:0;margin:0 0 8px;}
+@media(max-width:1050px) {
+  #dashboard-modules > [data-module="time"],#dashboard-modules > [data-module="distance"],#dashboard-modules > [data-module="heart-rate"] {grid-column:span 4;}
+  #dashboard-modules > .dashboard-module {grid-column:span 6;}
+}
+@media(max-width:760px) {
+  #dashboard-modules {gap:14px;}
+  #dashboard-modules > .dashboard-module {grid-column:span 12;min-height:330px;padding:18px;}
+  #dashboard-modules > [data-module="time"],#dashboard-modules > [data-module="distance"],#dashboard-modules > [data-module="heart-rate"] {grid-column:span 12;min-height:120px;}
+  #dashboard-modules > [data-module="welcome"] {min-height:0;padding:8px 0;}
+  .zone-table-head,.zone-row-edit {grid-template-columns:26px minmax(48px,1fr) minmax(48px,1fr) minmax(88px,1.5fr) 57px;gap:5px;}
+  .zone-table-head {font-size:9px;}
+  .zone-row-edit input {padding:7px 5px;}
+  .zone-calculated {font-size:10px;}
+  .zone-row-actions {gap:3px;}
+  .zone-row-actions button {width:25px;height:27px;}
+}

@@ -13,8 +13,8 @@ export type AthleteSettings = {
   weeklyMinutes: number;
 };
 
-function validBounds(bounds: unknown, count: number, max: number): bounds is number[] {
-  return Array.isArray(bounds) && bounds.length === count &&
+function validBounds(bounds: unknown, max: number): bounds is number[] {
+  return Array.isArray(bounds) && bounds.length >= 2 && bounds.length <= 13 &&
     bounds.every((value,index) => Number.isFinite(value) && value >= 0 && value <= max &&
       (index === 0 || value > bounds[index-1]));
 }
@@ -31,16 +31,16 @@ export function validAthleteSettings(value: unknown): value is AthleteSettings {
     const profile = s.hr[sport];
     if (!profile || !['max','reserve','threshold','custom'].includes(profile.method) ||
         !(profile.threshold === null || (Number.isFinite(profile.threshold) && profile.threshold >= 50 && profile.threshold <= 240)) ||
-        !validBounds(profile.bounds,6,profile.method === 'custom' ? 300 : 150)) return false;
+        !validBounds(profile.bounds,profile.method === 'custom' ? 300 : 150)) return false;
   }
   for (const sport of ['cycling','running']) {
     const profile = s.power[sport];
     if (!profile || !['percent','custom'].includes(profile.method) ||
         !(profile.threshold === null || (Number.isFinite(profile.threshold) && profile.threshold >= 30 && profile.threshold <= 1500)) ||
-        !validBounds(profile.bounds,8,profile.method === 'custom' ? 3000 : 300)) return false;
+        !validBounds(profile.bounds,profile.method === 'custom' ? 3000 : 300)) return false;
   }
   return (s.thresholdPaceSec === null || (Number.isFinite(s.thresholdPaceSec) && s.thresholdPaceSec >= 90 && s.thresholdPaceSec <= 1800)) &&
-    validBounds(s.paceBounds,7,300) && Number.isInteger(s.stepGoal) && s.stepGoal >= 100 && s.stepGoal <= 100000 &&
+    validBounds(s.paceBounds,300) && Number.isInteger(s.stepGoal) && s.stepGoal >= 100 && s.stepGoal <= 100000 &&
     Number.isInteger(s.sleepGoalMin) && s.sleepGoalMin >= 60 && s.sleepGoalMin <= 960 &&
     Number.isInteger(s.weeklyMinutes) && s.weeklyMinutes >= 0 && s.weeklyMinutes <= 10080;
 }

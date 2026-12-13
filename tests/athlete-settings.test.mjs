@@ -27,3 +27,15 @@ test('rejects zero thresholds, unsafe numerical values and invalid goal values',
   const goals=athlete();goals.sleepGoalMin=-1;
   assert.equal(validAthleteSettings(goals),false);
 });
+test('supports variable zone counts and preserves older saved profiles',()=>{
+  const small=athlete();
+  small.hr.general.bounds=[0,100];
+  small.power.cycling.bounds=[0,75,110,200];
+  small.paceBounds=[50,100,150];
+  assert.equal(validAthleteSettings(small),true);
+  const many=athlete();
+  many.hr.running.bounds=Array.from({length:13},(_,i)=>i*10);
+  assert.equal(validAthleteSettings(many),true);
+  many.hr.running.bounds.push(130);
+  assert.equal(validAthleteSettings(many),false);
+});

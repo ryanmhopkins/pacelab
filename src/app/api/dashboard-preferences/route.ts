@@ -11,7 +11,7 @@ export async function GET() {
   return NextResponse.json({ ...(data || { settings: {}, version: 0 }), email: user.email || '' }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
-const moduleIds = ['welcome','progress','time','distance','heart-rate','compliance','activity','mix','plan','recent','wearables','steps','sleep','vo2max','load'];
+const moduleIds = ['welcome','progress','time','distance','heart-rate','activity','mix','plan','recent','wearables','steps','sleep','vo2max','load','workout-streak','goal-streak'];
 const providers = ['garmin','coros','apple_health','suunto','zepp','fitbit'];
 
 export async function PUT(req: NextRequest) {
@@ -19,9 +19,10 @@ export async function PUT(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const s = body?.settings;
   if (!s || !['light','dark','system'].includes(s.theme) || !Array.isArray(s.order) ||
-      s.order.length !== moduleIds.length || new Set(s.order).size !== moduleIds.length ||
-      !s.order.every((id: string) => moduleIds.includes(id)) ||
-      !Array.isArray(s.hidden) || !s.hidden.every((id: string) => moduleIds.includes(id)) ||
+      new Set(s.order).size !== s.order.length ||
+      !s.order.every((id: string) => (moduleIds.includes(id) || id === 'compliance')) ||
+      !moduleIds.filter(id => !id.endsWith('-streak')).every(id => s.order.includes(id)) ||
+      !Array.isArray(s.hidden) || !s.hidden.every((id: string) => (moduleIds.includes(id) || id === 'compliance')) ||
       !Array.isArray(s.priority) || s.priority.length !== providers.length ||
       new Set(s.priority).size !== providers.length || !s.priority.every((id: string) => providers.includes(id)) ||
       ![7, 30].includes(s.range) || !['running','cycling','general'].includes(s.vo2Sport) ||
@@ -34,7 +35,9 @@ export async function PUT(req: NextRequest) {
   if (s.athlete !== undefined && !validAthleteSettings(s.athlete)) {
     return NextResponse.json({ error: 'Check your athlete settings and zone boundaries' }, { status: 400 });
   }
-  const settings = { athlete: s.athlete, theme: s.theme, order: s.order, hidden: [...new Set(s.hidden)], priority: s.priority,
+  const order = [...s.order.filter((id: string) => id !== 'compliance')];
+  moduleIds.forEach(id => { if (!order.includes(id)) order.push(id); });
+  const settings = { layoutVersion: 3, athlete: s.athlete, theme: s.theme, order, hidden: [...new Set(s.hidden.filter((id: string) => id !== 'compliance'))], priority: s.priority,
     range: s.range, vo2Sport: s.vo2Sport, restingHr: s.restingHr, maxHr: s.maxHr };
   const db = await createServerSupabase();
   const { data: { user } } = await db.auth.getUser();
