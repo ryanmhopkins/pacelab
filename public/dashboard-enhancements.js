@@ -10,7 +10,7 @@
   const providerNames = {garmin:'Garmin', coros:'COROS', apple_health:'Apple Health', suunto:'Suunto', zepp:'Zepp', fitbit:'Fitbit'};
   let settings = {theme:'system',order:[...moduleIds],hidden:[],priority:Object.keys(providerNames),
     range:7,vo2Sport:'running',restingHr:null,maxHr:null};
-  let version = 0, ready = false, editing = false, demo = false, blocked = false;
+  let version = 0, ready = false, editing = false, demo = true, blocked = false;
   let saveTimer, saveChain = Promise.resolve(), insightController, lastInsights;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -29,10 +29,22 @@
     card.prepend(moduleControls(id));
     grid.append(card);
   });
+  const greeting = grid.querySelector('.hero-title');
+  grid.querySelector('.hero-sub')?.remove();
+  const heroActions = grid.querySelector('.hero-actions');
+  if (heroActions) heroActions.hidden = true;
+  function updateGreeting() {
+    const timezone = settings.athlete?.timezone;
+    const hour = Number(new Intl.DateTimeFormat('en-US', { hour:'numeric', hourCycle:'h23', ...(timezone ? {timeZone:timezone} : {}) }).format(new Date()));
+    const period = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+    greeting.textContent = 'Good ' + period + (settings.athlete?.displayName ? ', ' + settings.athlete.displayName : ', Ryan');
+  }
+  updateGreeting();
+  setInterval(updateGreeting, 60000);
   root.replaceChildren();
   const toolbar = document.createElement('div');
   toolbar.className = 'health-toolbar';
-  toolbar.innerHTML = '<h2>Your overview</h2><div class="health-actions"><select aria-label="Health data source" id="health-data-mode"><option value="synced">Synced health data</option><option value="example">Preview example health data</option></select><select aria-label="Health chart range" id="health-range"><option value="7">7 days</option><option value="30">30 days</option></select><button class="btn-outline" id="customize-dashboard">Customize</button></div>';
+  toolbar.innerHTML = '<h2>Your overview</h2><div class="health-actions"><select aria-label="Health data source" id="health-data-mode"><option value="synced">Synced health data</option><option value="example">Preview example health data</option></select><select aria-label="Health chart range" id="health-range"><option value="7">7 days</option><option value="30">30 days</option></select></div>';
   root.append(toolbar,grid);
   for (const id of ['steps','sleep','vo2max','load']) {
     const card = document.createElement('div');
@@ -47,22 +59,20 @@
   }
   const sidebarControls = document.createElement('div');
   sidebarControls.className = 'sidebar-controls';
-  sidebarControls.innerHTML = '<label class="theme-control">Appearance<select id="appearance" aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button class="btn-soft" id="sidebar-customize">Customize dashboard</button><div id="preference-status" role="status" aria-live="polite">Loading preferences…</div>';
+  sidebarControls.innerHTML = '<label class="theme-control">Appearance<select id="appearance" aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button class="btn-soft" id="sidebar-customize" aria-pressed="false">Customize dashboard</button><div id="organizer-panel" hidden><div class="module-picker"></div><button class="btn-soft" id="organizer-health-settings">Health settings</button><button class="btn-soft" id="reset-layout">Reset layout</button></div><div id="preference-status" role="status" aria-live="polite">Loading preferences…</div>';
   document.querySelector('.sidebar').append(sidebarControls);
   const status = document.getElementById('preference-status');
   const modalOverlay = document.createElement('div');
   modalOverlay.className='overlay';
   modalOverlay.id='customize-overlay';
-  modalOverlay.innerHTML = '<div class="modal narrow" id="health-customize" role="dialog" aria-modal="true" aria-labelledby="customize-heading"><button class="modal-close" aria-label="Close dashboard settings">×</button><h2 id="customize-heading">Make it yours</h2><p class="health-caption" style="margin-bottom:18px">Drag modules or use their arrow buttons to reorder. Choose which ones appear.</p><div class="module-picker"></div><div class="settings-form"><label>Primary health source<select id="health-primary"></select></label><label>Resting heart rate (bpm)<input id="health-rest-hr" inputmode="numeric" type="number" min="25" max="120" placeholder="Optional"></label><label>Maximum heart rate (bpm)<input id="health-max-hr" inputmode="numeric" type="number" min="100" max="240" placeholder="Optional"></label><p class="health-caption">HR settings enable an estimated load for activities missing RPE. Use your measured values.</p><button class="btn-primary" id="apply-health-settings">Save settings</button><button class="btn-outline" id="reset-layout">Reset layout</button></div></div>';
+  modalOverlay.innerHTML = '<div class="modal narrow" id="health-customize" role="dialog" aria-modal="true" aria-labelledby="customize-heading"><button class="modal-close" aria-label="Close dashboard settings">×</button><h2 id="customize-heading">Health settings</h2><div class="settings-form"><label>Primary health source<select id="health-primary"></select></label><label>Resting heart rate (bpm)<input id="health-rest-hr" inputmode="numeric" type="number" min="25" max="120" placeholder="Optional"></label><label>Maximum heart rate (bpm)<input id="health-max-hr" inputmode="numeric" type="number" min="100" max="240" placeholder="Optional"></label><p class="health-caption">HR settings enable an estimated load for activities missing RPE. Use your measured values.</p><button class="btn-primary" id="apply-health-settings">Save settings</button></div></div>';
   document.body.append(modalOverlay);
-  const picker = modalOverlay.querySelector('.module-picker');
+  const picker = sidebarControls.querySelector('.module-picker');
   picker.innerHTML = moduleIds.map(id => '<label><input type="checkbox" data-toggle-module="'+id+'" checked>'+labels[id]+'</label>').join('');
   document.getElementById('health-primary').innerHTML = Object.entries(providerNames).map(([id,name]) => '<option value="'+id+'">'+name+'</option>').join('');
   let modalReturnFocus;
   function openCustomize() {
     modalReturnFocus = document.activeElement;
-    editing=true;
-    grid.classList.add('editing');
     document.querySelectorAll('[data-toggle-module]').forEach(input => input.checked = !settings.hidden.includes(input.dataset.toggleModule));
     document.getElementById('health-primary').value = settings.priority[0];
     document.getElementById('health-rest-hr').value = settings.restingHr ?? '';
@@ -84,11 +94,23 @@
     if(event.shiftKey && document.activeElement === first){event.preventDefault();last.focus();}
     if(!event.shiftKey && document.activeElement === last){event.preventDefault();first.focus();}
   });
-  document.getElementById('customize-dashboard').onclick = () => {
-    if(editing) { editing=false;grid.classList.remove('editing');document.getElementById('customize-dashboard').textContent='Customize'; }
-    else { document.getElementById('customize-dashboard').textContent='Done arranging';openCustomize(); }
-  };
-  document.getElementById('sidebar-customize').onclick = openCustomize;
+  function setOrganizerMode(active) {
+    editing = active;
+    grid.classList.toggle('editing', active);
+    document.getElementById('organizer-panel').hidden = !active;
+    const button = document.getElementById('sidebar-customize');
+    button.textContent = active ? 'Done organizing' : 'Customize dashboard';
+    button.setAttribute('aria-pressed', String(active));
+    document.querySelectorAll('[data-toggle-module]').forEach(input => {
+      input.checked = !settings.hidden.includes(input.dataset.toggleModule);
+    });
+    grid.querySelectorAll('.module-handle').forEach(handle => {
+      handle.draggable = active;
+      handle.tabIndex = active ? 0 : -1;
+    });
+  }
+  document.getElementById('sidebar-customize').onclick = () => setOrganizerMode(!editing);
+  document.getElementById('organizer-health-settings').onclick = openCustomize;
   picker.addEventListener('change',event => {
     const id=event.target.dataset.toggleModule;
     if(!id) return;
@@ -98,7 +120,7 @@
   function moduleControls(id) {
     const bar=document.createElement('div');
     bar.className='module-actions';
-    bar.innerHTML='<span class="module-handle" draggable="true" tabindex="0" aria-label="Drag '+labels[id]+'">⠿ '+labels[id]+'</span><div><button type="button" data-move="-1" aria-label="Move '+labels[id]+' earlier">←</button> <button type="button" data-move="1" aria-label="Move '+labels[id]+' later">→</button> <button type="button" data-hide aria-label="Hide '+labels[id]+'">Hide</button></div>';
+    bar.innerHTML='<span class="module-handle" draggable="false" tabindex="-1" aria-label="Drag '+labels[id]+'">⠿ '+labels[id]+'</span><div><button type="button" data-move="-1" aria-label="Move '+labels[id]+' earlier">←</button> <button type="button" data-move="1" aria-label="Move '+labels[id]+' later">→</button> <button type="button" data-hide aria-label="Hide '+labels[id]+'">Hide</button></div>';
     return bar;
   }
   function animateLayout(update) {
@@ -128,7 +150,7 @@
   }
   grid.addEventListener('click',event=>{
     const button=event.target.closest('[data-move],[data-hide]');
-    if(!button) return;
+    if(!button || !editing) return;
     const card=button.closest('[data-module]'),id=card.dataset.module;
     if(button.hasAttribute('data-hide')) settings.hidden=[...new Set([...settings.hidden,id])];
     else {
@@ -204,8 +226,13 @@
           throw Error(data.error || 'Settings could not be saved.');
         }
         version=data.version;status.textContent='Saved to your account';
+        const accountStatus = document.getElementById('account-save-status');
+        if (accountStatus && accountStatus.textContent === 'Saving to your account…') accountStatus.textContent = 'Athlete settings saved';
         loadInsights();
-      }).catch(error=>{status.textContent=error.message;});
+      }).catch(error=>{status.textContent=error.message;
+        const accountStatus = document.getElementById('account-save-status');
+        if (accountStatus) accountStatus.textContent = error.message;
+      });
     },250);
   }
   function chart(values,kind,unit) {
@@ -216,7 +243,7 @@
     const points=values.map((item,index)=>({...item,x:pad+(values.length === 1 ? 0.5 : index / (values.length - 1))*(width-pad*2),
       y:bottom-(item.value-min)/(max-min||1)*76}));
     let content='';
-    if(kind==='bars') content=points.map((point,index)=>'<rect class="chart-bar" style="animation-delay:'+Math.min(index*20,300)+'ms" x="'+(point.x- Math.min(10,120/points.length))+'" y="'+point.y+'" width="'+Math.min(20,240/points.length)+'" height="'+Math.max(1,bottom-point.y)+'" rx="5"><title>'+escape(point.label+': '+Number(point.value.toFixed(1))+' '+unit)+'</title></rect>').join('');
+    if(kind==='bars') content=points.map((point,index)=>'<rect class="chart-bar" tabindex="0" data-value="'+escape(point.label+': '+Number(point.value.toFixed(1))+' '+unit)+'" style="animation-delay:'+Math.min(index*20,300)+'ms" x="'+(point.x- Math.min(10,120/points.length))+'" y="'+point.y+'" width="'+Math.min(20,240/points.length)+'" height="'+Math.max(1,bottom-point.y)+'" rx="5"><title>'+escape(point.label+': '+Number(point.value.toFixed(1))+' '+unit)+'</title></rect>').join('');
     else {
       let path='M '+points[0].x+' '+points[0].y;
       for(let i=1;i<points.length;i++){const mid=(points[i-1].x+points[i].x)/2;path+=' C '+mid+' '+points[i-1].y+', '+mid+' '+points[i].y+', '+points[i].x+' '+points[i].y;}
@@ -229,7 +256,10 @@
   grid.addEventListener('pointerover',chartTooltip);
   function chartTooltip(event) {
     const point=event.target.closest('[data-value]');
-    if(point) point.closest('.dashboard-module').querySelector('.chart-tip').textContent=point.dataset.value;
+    if (!point) return;
+    const container = point.closest('.dashboard-module, .metric-detail-body');
+    const readout = container?.querySelector('.chart-tip');
+    if (readout) readout.textContent = point.dataset.value;
   }
   function heading(id,suffix='') {
     return '<div class="card-header"><div class="card-title">'+labels[id]+'</div><span class="health-badge">'+(demo?'Example data':suffix||'Synced data')+'</span></div>';
@@ -243,14 +273,14 @@
     if(latest) {
       const values=data.days.filter(day=>day.steps!==null).map(day=>({value:day.steps,label:dayLabel(day.date)}));
       document.getElementById('health-steps').innerHTML=heading('steps')+'<div class="health-value">'+fmt(latest.steps)+' <small>steps</small></div><div class="health-caption">'+dayLabel(latest.date)+(latest.estimated?' · estimated':' · recorded intervals')+'</div>'+chart(values,'bars','steps')+
-        '<div class="chart-tip">Latest available day in this range</div><p class="health-sources">'+escape(latest.sources.map(source=>providerNames[source]||source).join(' + '))+' · '+(latest.method==='daily-source'?'One daily source selected; intraday overlap unavailable':Number(latest.coverageHours.toFixed(1))+'h of reported intervals; gaps excluded')+'</p><details class="load-method"><summary>How steps are combined</summary>One source wins each overlap using your health source priority. Disjoint intervals are added. Partial intervals are prorated and labelled estimated. Daily totals are selected from one source only when interval data is absent. Device measurement errors and unreported gaps can affect totals.</details>';
+        '<div class="chart-tip">Latest available day · goal '+fmt(settings.athlete?.stepGoal || 10000)+' steps</div><p class="health-sources">'+escape(latest.sources.map(source=>providerNames[source]||source).join(' + '))+' · '+(latest.method==='daily-source'?'One daily source selected; intraday overlap unavailable':Number(latest.coverageHours.toFixed(1))+'h of reported intervals; gaps excluded')+'</p><details class="load-method"><summary>How steps are combined</summary>One source wins each overlap using your health source priority. Disjoint intervals are added. Partial intervals are prorated and labelled estimated. Daily totals are selected from one source only when interval data is absent. Device measurement errors and unreported gaps can affect totals.</details>';
     } else empty('steps','No step data yet','Steps appear when a connected provider supplies timestamped intervals or daily totals.');
     if(data.sleep.length) {
       const latestSleep=data.sleep.at(-1),minutes=data.sleep.filter(row=>new Date(row.ended_at).toDateString()===new Date(latestSleep.ended_at).toDateString()).reduce((sum,row)=>sum+row.value,0);
       const byDay=new Map();
       data.sleep.forEach(row=>{const date=new Date(row.ended_at).toLocaleDateString();byDay.set(date,(byDay.get(date)||0)+row.value);});
       document.getElementById('health-sleep').innerHTML=heading('sleep')+'<div class="health-value">'+duration(minutes)+'</div><div class="health-caption">Sleep ending '+dayLabel(latestSleep.ended_at)+'</div>'+
-        chart([...byDay].map(([label,value])=>({label,value:value/60})),'bars','hours')+'<div class="chart-tip">Time asleep · overnight sessions and naps</div><p class="health-sources">'+escape(providerNames[latestSleep.provider]||latestSleep.provider)+' · overlapping sessions use one preferred source</p>';
+        chart([...byDay].map(([label,value])=>({label,value:value/60})),'bars','hours')+'<div class="chart-tip">Nightly goal '+duration(settings.athlete?.sleepGoalMin || 480)+'</div><p class="health-sources">'+escape(providerNames[latestSleep.provider]||latestSleep.provider)+' · overlapping sessions use one preferred source</p>';
     } else empty('sleep','No sleep data yet','Provider-reported time asleep appears here when available. Overlapping wearable sessions are counted once.');
     const vo2=data.vo2max.filter(row=>row.sport===settings.vo2Sport);
     const sportSelect='<label class="health-caption">Activity <select aria-label="VO2 max activity" id="vo2-sport"><option value="running">Running</option><option value="cycling">Cycling</option><option value="general">General</option></select></label>';
@@ -303,6 +333,452 @@
     const target=document.getElementById('view-'+button.dataset.view);
     if(target && !reduceMotion.matches) target.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
   }));
+  function athleteDefaults() {
+    const hr = () => ({method:'max', threshold:null, bounds:[0,60,70,80,90,100]});
+    const power = () => ({method:'percent', threshold:null, bounds:[0,55,75,90,105,120,150,200]});
+    return {displayName:'Ryan',units:'imperial',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
+      weekStart:'monday',hr:{general:hr(),running:hr(),cycling:hr(),swimming:hr()},
+      power:{cycling:power(),running:power()},thresholdPaceSec:null,paceBounds:[50,75,85,95,100,110,150],
+      stepGoal:10000,sleepGoalMin:480,weeklyMinutes:300};
+  }
+  let accountEmail = '';
+  let athleteDraft = athleteDefaults();
+  let hrSport = 'general', powerSport = 'cycling', accountReturnFocus;
+  const settingsButton = document.createElement('button');
+  settingsButton.className='btn-soft';
+  settingsButton.id='account-settings-button';
+  settingsButton.textContent='Settings';
+  sidebarControls.insertBefore(settingsButton,status);
+  document.getElementById('organizer-health-settings').remove();
+  const accountOverlay=document.createElement('div');
+  accountOverlay.className='overlay';
+  accountOverlay.id='account-settings-overlay';
+  accountOverlay.innerHTML='<div class="modal account-modal" role="dialog" aria-modal="true" aria-labelledby="account-settings-heading"><button class="modal-close" aria-label="Close account settings">×</button><h2 id="account-settings-heading">Account & athlete settings</h2><div role="tablist" aria-label="Settings sections" class="account-tabs"><button role="tab" id="tab-account" data-account-tab="account" aria-selected="true" aria-controls="panel-account">Account</button><button role="tab" id="tab-heart-rate" data-account-tab="heart-rate" aria-selected="false" aria-controls="panel-heart-rate" tabindex="-1">Heart rate</button><button role="tab" id="tab-power" data-account-tab="power" aria-selected="false" aria-controls="panel-power" tabindex="-1">Power & pace</button><button role="tab" id="tab-goals" data-account-tab="goals" aria-selected="false" aria-controls="panel-goals" tabindex="-1">Goals</button></div><form id="athlete-settings-form" novalidate><section class="account-panel" id="panel-account" role="tabpanel" aria-labelledby="tab-account" data-account-panel="account"><div class="account-fields"><label>Display name<input id="athlete-name" maxlength="80" autocomplete="nickname"></label><label>Email<input id="athlete-email" readonly></label><label>Units<select id="athlete-units" aria-label="Unit system"><option value="imperial">Miles · pounds</option><option value="metric">Kilometers · kilograms</option></select></label><label>Timezone<input id="athlete-timezone" required placeholder="America/New_York"></label><label>Week starts on<select id="athlete-week-start" aria-label="Week starts on"><option value="monday">Monday</option><option value="sunday">Sunday</option></select></label><label>Preferred health source<select id="athlete-source" aria-label="Preferred health source"></select></label></div></section><section class="account-panel" id="panel-heart-rate" role="tabpanel" aria-labelledby="tab-heart-rate" data-account-panel="heart-rate" hidden><div class="account-fields"><label>Resting / minimum HR (bpm)<input id="athlete-resting-hr" type="number" min="25" max="120" placeholder="Enter measured value"></label><label>Maximum HR (bpm)<input id="athlete-max-hr" type="number" min="100" max="240" placeholder="Enter measured value"></label><label>HR zone profile<select id="athlete-hr-sport" aria-label="HR zone profile"><option value="general">General</option><option value="running">Running</option><option value="cycling">Cycling</option><option value="swimming">Swimming</option></select></label></div><div id="hr-zone-editor"></div></section><section class="account-panel" id="panel-power" role="tabpanel" aria-labelledby="tab-power" data-account-panel="power" hidden><div class="account-fields"><label>Power zone profile<select id="athlete-power-sport" aria-label="Power zone profile"><option value="cycling">Cycling</option><option value="running">Running</option></select></label></div><div id="power-zone-editor"></div><h3 class="account-section-title">Running threshold pace</h3><div class="account-fields"><label>Threshold pace<input id="athlete-threshold-pace" placeholder="e.g. 5:00" pattern="[0-9]{1,2}:[0-5][0-9]"></label><label>Pace unit<select id="athlete-pace-unit" aria-label="Threshold pace unit"><option value="km">min/km</option><option value="mi">min/mi</option></select></label></div><p class="health-caption" style="margin-top:12px">Pace zones use six editable bands as percentages of threshold speed.</p><div id="pace-zone-editor"></div></section><section class="account-panel" id="panel-goals" role="tabpanel" aria-labelledby="tab-goals" data-account-panel="goals" hidden><div class="account-fields"><label>Daily step goal<input id="athlete-step-goal" required type="number" min="100" max="100000"></label><label>Nightly sleep goal (minutes)<input id="athlete-sleep-goal" required type="number" min="60" max="960"></label><label>Weekly training goal (minutes)<input id="athlete-weekly-goal" required type="number" min="0" max="10080"></label></div></section><div class="account-footer"><span id="account-save-status" role="status" aria-live="polite"></span><button class="btn-primary" type="submit">Save athlete settings</button></div></form></div>';
+  document.body.append(accountOverlay);
+  document.getElementById('athlete-source').innerHTML=Object.entries(providerNames).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('');
+  const valueOf=id=>document.getElementById(id).value;
+  const nullableNumber=id=>valueOf(id)===''?null:Number(valueOf(id));
+  const setInput=(id,value)=>document.getElementById(id).value=value??'';
+  function paceText(seconds) {
+    const rounded=Math.round(seconds);
+    return Math.floor(rounded/60)+':'+String(rounded%60).padStart(2,'0');
+  }
+  function showAccountTab(tab) {
+    accountOverlay.querySelectorAll('[data-account-tab]').forEach(button=>{
+      const selected=button.dataset.accountTab===tab;
+      button.setAttribute('aria-selected',String(selected));
+      button.tabIndex=selected?0:-1;
+    });
+    accountOverlay.querySelectorAll('[data-account-panel]').forEach(panel=>panel.hidden=panel.dataset.accountPanel!==tab);
+  }
+  accountOverlay.querySelectorAll('[data-account-tab]').forEach((button,index,buttons)=>{
+    button.onclick=()=>showAccountTab(button.dataset.accountTab);
+    button.onkeydown=event=>{
+      if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+      event.preventDefault();
+      const next=(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+      buttons[next].click();buttons[next].focus();
+    };
+  });
+  function zoneInputs(profile,type) {
+    const unit=profile.method==='custom'?(type==='hr'?'bpm':'W'):'%';
+    return '<div class="zone-editor">'+profile.bounds.map((bound,index)=>'<label class="zone-row-edit"><span>'+(index<profile.bounds.length-1?'Z'+(index+1):'Cap')+'</span><input aria-label="'+(type==='hr'?'HR':'Power')+' boundary '+(index+1)+'" data-zone-bound="'+type+'" type="number" min="0" max="'+(profile.method==='custom'?(type==='hr'?300:3000):(type==='hr'?150:300))+'" required value="'+(Number.isFinite(bound)?bound:'')+'"><span>'+unit+'</span></label>').join('')+'</div>';
+  }
+  function getBounds(type) {return [...accountOverlay.querySelectorAll('[data-zone-bound="'+type+'"]')].map(input=>input.value===''?NaN:Number(input.value));}
+  function captureHr() {
+    const profile=athleteDraft.hr[hrSport];
+    if(!document.getElementById('athlete-lthr'))return;
+    profile.threshold=nullableNumber('athlete-lthr');
+    profile.bounds=getBounds('hr');
+  }
+  function capturePower() {
+    const profile=athleteDraft.power[powerSport];
+    if(!document.getElementById('athlete-ftp'))return;
+    profile.threshold=nullableNumber('athlete-ftp');
+    profile.bounds=getBounds('power');
+  }
+  function hrValue(bound,profile) {
+    if(profile.method==='custom')return bound;
+    const max=nullableNumber('athlete-max-hr'),rest=nullableNumber('athlete-resting-hr');
+    if(profile.method==='max')return max===null?null:max*bound/100;
+    if(profile.method==='reserve')return max===null||rest===null?null:rest+(max-rest)*bound/100;
+    return profile.threshold===null?null:profile.threshold*bound/100;
+  }
+  function zoneSummary(type,profile) {
+    const values=profile.bounds.map(bound=>type==='hr'?hrValue(bound,profile):profile.method==='custom'?bound:profile.threshold===null?null:profile.threshold*bound/100);
+    if(values.some(value=>value===null || !Number.isFinite(value)))return 'Enter the reference values and boundaries to preview zones.';
+    return values.slice(0,-1).map((value,index)=>'Z'+(index+1)+' '+Math.round(value)+'–'+Math.round(values[index+1])+(type==='hr'?' bpm':' W')).join(' · ');
+  }
+  function renderHrEditor() {
+    const profile=athleteDraft.hr[hrSport];
+    document.getElementById('hr-zone-editor').innerHTML='<div class="account-fields" style="margin-top:16px"><label>Zone method<select id="athlete-hr-method" aria-label="HR zone method"><option value="max">% maximum HR</option><option value="reserve">% heart-rate reserve</option><option value="threshold">% lactate-threshold HR</option><option value="custom">Custom bpm</option></select></label><label>Lactate-threshold HR (bpm)<input id="athlete-lthr" type="number" min="50" max="240" placeholder="Optional"></label></div><p class="health-caption" style="margin-top:12px">Each boundary starts the next zone. Cap is the top of zone 5. HR reserve uses resting and maximum HR.</p>'+zoneInputs(profile,'hr')+'<p class="health-caption" id="hr-zone-summary"></p>';
+    setInput('athlete-hr-method',profile.method);setInput('athlete-lthr',profile.threshold);
+    document.getElementById('hr-zone-summary').textContent=zoneSummary('hr',profile);
+    document.getElementById('athlete-hr-method').onchange=event=>{
+      captureHr();
+      const previous=profile.method;
+      profile.method=event.target.value;
+      if(profile.method==='custom') {
+        profile.method=previous;
+        const converted=profile.bounds.map(bound=>hrValue(bound,profile));
+        profile.method='custom';
+        profile.bounds=converted.map(value=>value===null?NaN:Math.round(value));
+      } else if(previous==='custom') profile.bounds=[0,60,70,80,90,100];
+      renderHrEditor();
+    };
+  }
+  function renderPowerEditor() {
+    const profile=athleteDraft.power[powerSport];
+    document.getElementById('power-zone-editor').innerHTML='<div class="account-fields" style="margin-top:16px"><label>'+ (powerSport==='cycling'?'Cycling FTP':'Running threshold power')+' (W)<input id="athlete-ftp" type="number" min="30" max="1500" placeholder="Enter measured value"></label><label>Power zone method<select id="athlete-power-method" aria-label="Power zone method"><option value="percent">% threshold power</option><option value="custom">Custom watts</option></select></label></div>'+zoneInputs(profile,'power')+'<p class="health-caption" id="power-zone-summary"></p>';
+    setInput('athlete-power-method',profile.method);setInput('athlete-ftp',profile.threshold);
+    document.getElementById('power-zone-summary').textContent=zoneSummary('power',profile);
+    document.getElementById('athlete-power-method').onchange=event=>{
+      capturePower();
+      const previous=profile.method;
+      profile.method=event.target.value;
+      if(profile.method==='custom') profile.bounds=profile.bounds.map(bound=>profile.threshold===null?NaN:Math.round(bound*profile.threshold/100));
+      else if(previous==='custom')profile.bounds=[0,55,75,90,105,120,150,200];
+      renderPowerEditor();
+    };
+  }
+  function renderPaceEditor() {
+    document.getElementById('pace-zone-editor').innerHTML='<div class="zone-editor">'+athleteDraft.paceBounds.map((value,index)=>'<label class="zone-row-edit"><span>'+(index<6?'Z'+(index+1):'Cap')+'</span><input aria-label="Pace boundary '+(index+1)+'" data-pace-bound type="number" min="1" max="300" required value="'+value+'"><span>% threshold speed</span></label>').join('')+'</div><p class="health-caption" id="pace-zone-summary"></p>';
+  }
+  function updateZonePreviews() {
+    captureHr();capturePower();
+    document.getElementById('hr-zone-summary').textContent=zoneSummary('hr',athleteDraft.hr[hrSport]);
+    document.getElementById('power-zone-summary').textContent=zoneSummary('power',athleteDraft.power[powerSport]);
+    const parts=valueOf('athlete-threshold-pace').split(':').map(Number);
+    const pace=parts.length===2 && parts.every(Number.isFinite)?parts[0]*60+parts[1]:null;
+    const bounds=[...accountOverlay.querySelectorAll('[data-pace-bound]')].map(input=>Number(input.value));
+    document.getElementById('pace-zone-summary').textContent=pace && bounds.every(value=>value>0)?bounds.slice(0,-1).map((bound,index)=>'Z'+(index+1)+' '+paceText(pace*100/bound)+'–'+paceText(pace*100/bounds[index+1])+' /'+valueOf('athlete-pace-unit')).join(' · '):'Enter threshold pace to preview pace zones.';
+  }
+  document.getElementById('athlete-hr-sport').onchange=event=>{captureHr();hrSport=event.target.value;renderHrEditor();};
+  document.getElementById('athlete-power-sport').onchange=event=>{capturePower();powerSport=event.target.value;renderPowerEditor();};
+  accountOverlay.addEventListener('input',()=>{
+    if(document.getElementById('athlete-lthr') && document.getElementById('athlete-ftp'))updateZonePreviews();
+  });
+  function openAccountSettings() {
+    accountReturnFocus=document.activeElement;
+    athleteDraft=structuredClone(settings.athlete || athleteDefaults());
+    const s=athleteDraft;
+    setInput('athlete-name',s.displayName);setInput('athlete-email',accountEmail);
+    setInput('athlete-units',s.units);setInput('athlete-timezone',s.timezone);
+    setInput('athlete-week-start',s.weekStart);setInput('athlete-source',settings.priority[0]);
+    setInput('athlete-resting-hr',settings.restingHr);setInput('athlete-max-hr',settings.maxHr);
+    setInput('athlete-step-goal',s.stepGoal);setInput('athlete-sleep-goal',s.sleepGoalMin);setInput('athlete-weekly-goal',s.weeklyMinutes);
+    setInput('athlete-hr-sport',hrSport);setInput('athlete-power-sport',powerSport);
+    setInput('athlete-pace-unit',s.units==='imperial'?'mi':'km');
+    setInput('athlete-threshold-pace',s.thresholdPaceSec===null?'':paceText(s.thresholdPaceSec*(s.units==='imperial'?1.609344:1)));
+    renderHrEditor();renderPowerEditor();renderPaceEditor();updateZonePreviews();
+    showAccountTab('account');
+    document.getElementById('account-save-status').textContent='';
+    accountOverlay.classList.add('open');
+    accountOverlay.querySelector('.modal-close').focus();
+    document.dispatchEvent(new Event('pacelab-settings-ready'));
+  }
+  function closeAccountSettings() {accountOverlay.classList.remove('open');accountReturnFocus?.focus();}
+  settingsButton.onclick=openAccountSettings;
+  accountOverlay.querySelector('.modal-close').onclick=closeAccountSettings;
+  accountOverlay.onclick=event=>{if(event.target===accountOverlay)closeAccountSettings();};
+  accountOverlay.addEventListener('keydown',event=>{
+    if(event.key==='Escape')closeAccountSettings();
+    if(event.key!=='Tab')return;
+    const items=[...accountOverlay.querySelectorAll('button,input,[role="combobox"]')].filter(item=>item.tabIndex>=0 && item.getClientRects().length);
+    const first=items[0],last=items.at(-1);
+    if(event.shiftKey && document.activeElement===first){event.preventDefault();last.focus();}
+    if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
+  });
+  document.getElementById('athlete-settings-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    if (!ready || blocked) {
+      document.getElementById('account-save-status').textContent = 'Reload this tab before saving settings.';
+      return;
+    }
+    captureHr();capturePower();
+    const message=document.getElementById('account-save-status');
+    const form=event.target;
+    const invalid=[...form.querySelectorAll('input')].find(input=>!input.checkValidity());
+    if(invalid){
+      showAccountTab(invalid.closest('[data-account-panel]').dataset.accountPanel);
+      invalid.reportValidity();return;
+    }
+    const validBounds=bounds=>bounds.every((value,index)=>Number.isFinite(value) && (index===0 || value>bounds[index-1]));
+    athleteDraft.paceBounds=[...accountOverlay.querySelectorAll('[data-pace-bound]')].map(input=>Number(input.value));
+    if(![...Object.values(athleteDraft.hr),...Object.values(athleteDraft.power)].every(profile=>validBounds(profile.bounds)) || !validBounds(athleteDraft.paceBounds)) {
+      message.textContent='Zone boundaries must increase from one zone to the next.';return;
+    }
+    const rest=nullableNumber('athlete-resting-hr'),max=nullableNumber('athlete-max-hr');
+    if(rest!==null && max!==null && max<=rest){message.textContent='Maximum HR must exceed resting HR.';return;}
+    try{new Intl.DateTimeFormat('en',{timeZone:valueOf('athlete-timezone')});}catch{message.textContent='Enter a valid timezone, such as America/New_York.';showAccountTab('account');return;}
+    const pace=valueOf('athlete-threshold-pace');
+    const parts=pace.split(':').map(Number);
+    const paceSeconds=pace?(parts[0]*60+parts[1])/(valueOf('athlete-pace-unit')==='mi'?1.609344:1):null;
+    if(paceSeconds!==null && (paceSeconds<90 || paceSeconds>1800)){message.textContent='Threshold pace must be between 1:30 and 30:00 per km.';return;}
+    Object.assign(athleteDraft,{displayName:valueOf('athlete-name').trim(),units:valueOf('athlete-units'),timezone:valueOf('athlete-timezone'),
+      weekStart:valueOf('athlete-week-start'),thresholdPaceSec:paceSeconds,stepGoal:Number(valueOf('athlete-step-goal')),
+      sleepGoalMin:Number(valueOf('athlete-sleep-goal')),weeklyMinutes:Number(valueOf('athlete-weekly-goal'))});
+    settings.athlete=structuredClone(athleteDraft);settings.restingHr=rest;settings.maxHr=max;
+    const primary=valueOf('athlete-source');settings.priority=[primary,...settings.priority.filter(value=>value!==primary)];
+    message.textContent='Saving to your account…';
+    queueSave();updateGreeting();renderDashboard();
+    if(lastInsights)renderInsights(lastInsights);
+  });
+
+  const hoverTip = document.createElement('div');
+  hoverTip.className = 'chart-hover-tip';
+  hoverTip.setAttribute('role','tooltip');
+  document.body.append(hoverTip);
+  function positionTooltip(text, x, y) {
+    hoverTip.textContent = text;
+    hoverTip.classList.add('visible');
+    const box = hoverTip.getBoundingClientRect();
+    hoverTip.style.left = Math.max(12,Math.min(x+14,innerWidth-box.width-12))+'px';
+    hoverTip.style.top = Math.max(12,Math.min(y-44,innerHeight-box.height-12))+'px';
+  }
+  function hideTooltip() {
+    hoverTip.classList.remove('visible');
+    document.querySelectorAll('.chart-hovered').forEach(node=>node.classList.remove('chart-hovered'));
+    document.querySelectorAll('.chart-crosshair').forEach(node=>node.remove());
+  }
+  document.addEventListener('pointermove',event=>{
+    const container=event.target.closest('.health-chart,#spline-chart,#donut-chart,.mini-spark,#weekly-pill-bars');
+    if(!container || editing){hideTooltip();return;}
+    const direct=event.target.closest('[data-value],[title]');
+    const points=[...container.querySelectorAll('[data-value]')];
+    let point=direct?.hasAttribute('data-value')?direct:null;
+    if(!point && points.length)point=points.reduce((best,node)=>{
+      const rect=node.getBoundingClientRect(),bestRect=best.getBoundingClientRect();
+      return Math.abs(event.clientX-(rect.left+rect.width/2))<Math.abs(event.clientX-(bestRect.left+bestRect.width/2))?node:best;
+    });
+    const text=point?.dataset.value || direct?.getAttribute('title');
+    if(!text){hideTooltip();return;}
+    positionTooltip(text,event.clientX,event.clientY);
+    container.querySelectorAll('.chart-hovered').forEach(node=>node.classList.remove('chart-hovered'));
+    point?.classList.add('chart-hovered');
+    const svg=container.querySelector('svg');
+    if(svg && point?.tagName.toLowerCase()==='circle' && container.id!=='donut-chart'){
+      let line=svg.querySelector('.chart-crosshair');
+      if(!line){line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('class','chart-crosshair');svg.append(line);}
+      const x=point.getAttribute('cx');
+      line.setAttribute('x1',x);line.setAttribute('x2',x);line.setAttribute('y1','8');line.setAttribute('y2',String(svg.viewBox.baseVal.height-23));
+    }
+  });
+  document.addEventListener('focusin',event=>{
+    const point=event.target.closest('[data-value]');
+    if(!point)return;
+    const rect=point.getBoundingClientRect();
+    positionTooltip(point.dataset.value,rect.left+rect.width/2,rect.top);
+  });
+  document.addEventListener('focusout',hideTooltip);
+  document.addEventListener('pointerleave',hideTooltip);
+  addEventListener('scroll',hideTooltip,true);
+
+  function legacyChartData() {
+    const dates=['2026-11-29','2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05'];
+    const circles=[...document.querySelectorAll('#spline-chart circle')];
+    circles.forEach((circle,index)=>{
+      const groups=workoutGroups.filter(group=>group.date===dates[index]);
+      const value=groups.reduce((sum,group)=>sum+(chartMetric==='distance'?getPrimary(group).distanceMi:getPrimary(group).durationMin),0);
+      circle.dataset.value=dayLabel(dates[index]+'T12:00:00')+': '+value.toFixed(1)+(chartMetric==='distance'?' mi':' min');
+      circle.setAttribute('tabindex','0');
+    });
+    const legends=[...document.querySelectorAll('#donut-chart .legend-row')].map(row=>row.textContent.trim().replace(/\s+/g,' '));
+    [...document.querySelectorAll('#donut-chart svg circle')].slice(1).forEach((circle,index)=>{
+      circle.dataset.value=legends[index]||'Training mix';
+      circle.setAttribute('tabindex','0');
+    });
+    document.querySelectorAll('#weekly-pill-bars .pill-col').forEach((column,index)=>{
+      column.dataset.value=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][index]+': '+column.title;
+      column.tabIndex=0;
+    });
+    for(const [id,metric] of [['spark-time','time'],['spark-dist','distance'],['spark-hr','heart-rate'],['spark-sleep','compliance']]) {
+      const values=metricSeries(metric).values.slice(-8);
+      document.querySelectorAll('#'+id+' span').forEach((node,index)=>{
+        const item=values[index%Math.max(1,values.length)];
+        if(item){node.dataset.value=item.label+': '+item.value.toFixed(1)+' '+metricSeries(metric).unit;node.tabIndex=0;}
+      });
+    }
+  }
+  const originalSpline=renderSplineChart;
+  renderSplineChart=function(){originalSpline();legacyChartData();};
+  const originalDashboard=renderDashboard;
+  renderDashboard=function(){
+    originalDashboard();
+    updateGreeting();
+    const goal=settings.athlete?.weeklyMinutes;
+    if(goal>0){
+      const mins=workoutGroups.filter(group=>group.date>='2026-11-29'&&group.date<='2026-12-05').reduce((sum,group)=>sum+getPrimary(group).durationMin,0);
+      document.getElementById('weekly-pct').textContent=Math.min(100,Math.round(mins/goal*100))+'%';
+    }
+    legacyChartData();
+  };
+
+  function metricSeries(id) {
+    const wellness=['steps','sleep','vo2max','load'].includes(id);
+    const values=[];
+    let unit='min',description='Example workouts · each overlapping device group counts once.';
+    if(wellness){
+      if(!lastInsights)return {values,unit:'',description:'Health data is loading.'};
+      description=demo?'Example health data for exploring the dashboard.':'Your synced health records in this date range.';
+      if(id==='steps'){
+        unit='steps';
+        lastInsights.days.filter(day=>day.steps!==null).forEach(day=>values.push({label:dayLabel(day.date),value:day.steps,
+          source:day.sources.map(source=>providerNames[source]||source).join(' + '),note:day.estimated?'Estimated':'Recorded intervals'}));
+      }
+      if(id==='sleep'){
+        unit='hours';
+        lastInsights.sleep.forEach(row=>values.push({label:dayLabel(row.ended_at),value:row.value/60,source:providerNames[row.provider]||row.provider,note:'Time asleep'}));
+      }
+      if(id==='vo2max'){
+        unit='ml/kg/min';
+        lastInsights.vo2max.filter(row=>row.sport===settings.vo2Sport).forEach(row=>values.push({label:dayLabel(row.started_at),value:row.value,source:providerNames[row.provider]||row.provider,note:row.sport+' · device estimate'}));
+      }
+      if(id==='load'){
+        unit='AU';
+        lastInsights.load.filter(row=>Number.isFinite(row.value)).forEach(row=>values.push({label:dayLabel(row.started_at),value:row.value,source:row.method==='session-rpe'?'Session RPE':'HR reserve',note:row.estimated?'Estimated':'Duration × RPE'}));
+      }
+      return {values,unit,description};
+    }
+    const groups=getFilteredGroups();
+    if(id==='mix'){
+      unit='min';
+      const categories=new Map();
+      groups.forEach(group=>{const category=getSport(group.sport).category;categories.set(category,(categories.get(category)||0)+getPrimary(group).durationMin);});
+      categories.forEach((value,category)=>values.push({label:category.replaceAll('_',' '),value,source:'Canonical workouts'}));
+      return {values,unit,description};
+    }
+    if(id==='wearables'){
+      unit='workouts';
+      devices.forEach(device=>values.push({label:device.name,value:device.count,source:device.connected?'Example connection':'Disconnected',note:device.lastSync}));
+      return {values,unit,description:'Example wearable connections and sync history. Live provider authorization is pending.'};
+    }
+    if(id==='plan' || id==='compliance'){
+      unit=id==='compliance'?'%':'min';
+      plannedWorkouts.forEach(plan=>values.push({label:dayLabel(plan.date+'T12:00:00'),value:id==='compliance'?(plan.matchedGroupId?100:0):plan.targetDur,
+        source:plan.title,note:plan.matchedGroupId?'Matched to a workout':'Planned'}));
+      return {values,unit,description:'Planned sessions and their matched canonical workouts.'};
+    }
+    if(id==='heart-rate')unit='bpm';
+    if(id==='distance' || (id==='activity' && chartMetric==='distance'))unit='mi';
+    groups.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(group=>{
+      const primary=getPrimary(group);
+      let value=primary.durationMin;
+      if(unit==='bpm')value=primary.avgHr;
+      if(unit==='mi')value=primary.distanceMi;
+      values.push({label:dayLabel(group.date+'T12:00:00'),value,source:group.title,note:primary.model});
+    });
+    return {values,unit,description};
+  }
+
+  const metricOverlay=document.createElement('div');
+  metricOverlay.className='overlay';
+  metricOverlay.id='metric-detail-overlay';
+  metricOverlay.innerHTML='<div class="modal metric-detail-modal" role="dialog" aria-modal="true" aria-labelledby="metric-detail-heading"><button class="modal-close" aria-label="Close metric details">×</button><h2 id="metric-detail-heading"></h2><div class="metric-detail-body"></div></div>';
+  document.body.append(metricOverlay);
+  let metricReturnFocus;
+  function openMetric(id) {
+    if(editing || id==='welcome')return;
+    metricReturnFocus=document.activeElement;
+    const metric=metricSeries(id);
+    document.getElementById('metric-detail-heading').textContent=labels[id];
+    const card=grid.querySelector('[data-module="'+id+'"]');
+    const display=card.querySelector('.health-value,.kpi-val,#weekly-pct')?.textContent.trim();
+    const body=metricOverlay.querySelector('.metric-detail-body');
+    body.innerHTML='<span class="health-badge">'+(['steps','sleep','vo2max','load'].includes(id)&&!demo?'Synced data':'Example data')+'</span>'+
+      (display?'<div class="metric-detail-summary">'+escape(display)+'</div>':'')+
+      '<p class="health-caption">'+escape(metric.description)+'</p>'+
+      (metric.values.length?chart(metric.values,id==='heart-rate'||id==='vo2max'?'line':'bars',metric.unit)+
+        '<div class="chart-tip">Move across the chart or focus a point to inspect values.</div><div class="metric-detail-table-wrap"><table class="metric-detail-table"><thead><tr><th>Date / category</th><th>Value</th><th>Source / workout</th><th>Details</th></tr></thead><tbody>'+
+        metric.values.map(row=>'<tr><td>'+escape(row.label)+'</td><td>'+escape(Number(row.value.toFixed(1))+' '+metric.unit)+'</td><td>'+escape(row.source||'—')+'</td><td>'+escape(row.note||'—')+'</td></tr>').join('')+'</tbody></table></div>':
+        '<div class="health-empty"><strong>No readings available</strong><p class="health-caption">Choose example health data to preview this metric, or connect a compatible provider.</p></div>');
+    if(id==='heart-rate' && settings.athlete){
+      const profile=settings.athlete.hr.general;
+      const values=profile.bounds.map(bound=>{
+        if(profile.method==='custom')return bound;
+        if(profile.method==='threshold')return profile.threshold===null?null:profile.threshold*bound/100;
+        if(settings.maxHr===null)return null;
+        if(profile.method==='max')return settings.maxHr*bound/100;
+        return settings.restingHr===null?null:settings.restingHr+(settings.maxHr-settings.restingHr)*bound/100;
+      });
+      body.insertAdjacentHTML('beforeend','<h3 class="account-section-title">Your heart-rate zones</h3><p class="health-caption">'+(values.some(value=>value===null)?'Set your reference HR values in Settings to calculate zones.':values.slice(0,-1).map((value,index)=>'Z'+(index+1)+' '+Math.round(value)+'–'+Math.round(values[index+1])+' bpm').join(' · '))+'</p>');
+    }
+    hideTooltip();
+    metricOverlay.classList.add('open');
+    metricOverlay.querySelector('.modal-close').focus();
+  }
+  function closeMetric(){metricOverlay.classList.remove('open');hideTooltip();metricReturnFocus?.focus();}
+  metricOverlay.querySelector('.modal-close').onclick=closeMetric;
+  metricOverlay.onclick=event=>{if(event.target===metricOverlay)closeMetric();};
+  metricOverlay.addEventListener('focusin',chartTooltip);
+  metricOverlay.addEventListener('keydown',event=>{
+    if(event.key==='Escape')closeMetric();
+    if(event.key!=='Tab')return;
+    const items=[...metricOverlay.querySelectorAll('button,[tabindex="0"]')];
+    const first=items[0],last=items.at(-1);
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  });
+  [...grid.children].forEach(card=>{
+    const id=card.dataset.module;
+    if(id==='welcome')return;
+    card.tabIndex=0;
+    card.setAttribute('role','group');
+    card.setAttribute('aria-label',labels[id]+' metric');
+    const expand=document.createElement('button');
+    expand.className='metric-expand';
+    expand.type='button';
+    expand.setAttribute('aria-label','Expand '+labels[id]);
+    expand.textContent='↗';
+    expand.onclick=event=>{event.stopPropagation();openMetric(id);};
+    card.append(expand);
+  });
+  grid.addEventListener('click',event=>{
+    if(editing || event.target.closest('button,input,select,textarea,a,summary,details,[onclick]'))return;
+    const card=event.target.closest('[data-module]');
+    if(card)openMetric(card.dataset.module);
+  });
+  grid.addEventListener('keydown',event=>{
+    const card=event.target.closest('[data-module]');
+    if(card && event.target===card && ['Enter',' '].includes(event.key)){
+      event.preventDefault();openMetric(card.dataset.module);
+    }
+  });
+  legacyChartData();
+
+
+  const originalTelemetry = buildTelemetry;
+  buildTelemetry = function(record, sportSlug) {
+    const telemetry = originalTelemetry(record, sportSlug);
+    if (!settings.athlete) return telemetry;
+    const sport = sportSlug.includes('cycl') ? 'cycling' : sportSlug.includes('swim') ? 'swimming' :
+      ['running','indoor_running','trail_running'].includes(sportSlug) ? 'running' : 'general';
+    const profile = settings.athlete.hr[sport];
+    const limits = profile.bounds.map(bound => {
+      if (profile.method === 'custom') return bound;
+      if (profile.method === 'threshold') return profile.threshold === null ? null : profile.threshold * bound / 100;
+      if (settings.maxHr === null) return null;
+      if (profile.method === 'max') return settings.maxHr * bound / 100;
+      return settings.restingHr === null ? null : settings.restingHr + (settings.maxHr-settings.restingHr) * bound / 100;
+    });
+    if (limits.some(value => value === null)) return telemetry;
+    const counts = [0,0,0,0,0];
+    telemetry.pts.slice(0,-1).forEach(point => {
+      let index = limits.slice(1).findIndex(limit => point.hr < limit);
+      if (index < 0) index = 4;
+      counts[index]++;
+    });
+    const colors = ['#94A3B8','#3B66F5','#16A34A','#D96B27','#E11D48'];
+    const zones = counts.map((count,index) => ({
+      name:'Z'+(index+1),
+      range:Math.round(limits[index])+'–'+Math.round(limits[index+1])+' bpm',
+      pct:Math.round(count / (telemetry.pts.length-1) * 100),
+      mins:Number((record.durationMin * count / (telemetry.pts.length-1)).toFixed(1)),
+      color:colors[index],
+    }));
+    return {...telemetry,zones};
+  };
+
   async function initialize() {
     try {
       const response=await fetch('/api/dashboard-preferences');
@@ -310,13 +786,17 @@
       if(!response.ok) throw Error('Preferences unavailable. Reload to enable saving.');
       const saved=data.settings||{};
       settings={...settings,...saved};
+      settings.athlete = saved.athlete || athleteDefaults();
+      accountEmail = data.email || '';
       // Preserve new modules when older saved layouts predate an app update.
       settings.order=[...new Set([...settings.order.filter(id=>moduleIds.includes(id)),...moduleIds])];
       settings.hidden=settings.hidden.filter(id=>moduleIds.includes(id));
       version=data.version;ready=true;status.textContent=version?'Saved to your account':'Personalize your dashboard';
     } catch(error) { status.textContent=error.message; }
-    applyTheme();applyLayout();
+    applyTheme();applyLayout();updateGreeting();
     document.getElementById('health-range').value=String(settings.range);
+    document.getElementById('health-data-mode').value = demo ? 'example' : 'synced';
+    document.dispatchEvent(new Event('pacelab-settings-ready'));
     loadInsights();
   }
   initialize();

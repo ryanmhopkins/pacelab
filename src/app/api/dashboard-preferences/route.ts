@@ -1,3 +1,4 @@
+import { validAthleteSettings } from '@/lib/health/athlete-settings';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
 
@@ -7,7 +8,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
   const { data, error } = await db.from('dashboard_preferences').select('settings,version').eq('user_id', user.id).maybeSingle();
   if (error) return NextResponse.json({ error: 'Preferences could not be loaded' }, { status: 500 });
-  return NextResponse.json(data || { settings: {}, version: 0 }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return NextResponse.json({ ...(data || { settings: {}, version: 0 }), email: user.email || '' }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 const moduleIds = ['welcome','progress','time','distance','heart-rate','compliance','activity','mix','plan','recent','wearables','steps','sleep','vo2max','load'];
@@ -30,7 +31,10 @@ export async function PUT(req: NextRequest) {
       (s.maxHr !== null && s.restingHr !== null && s.maxHr <= s.restingHr)) {
     return NextResponse.json({ error: 'Invalid dashboard settings' }, { status: 400 });
   }
-  const settings = { theme: s.theme, order: s.order, hidden: [...new Set(s.hidden)], priority: s.priority,
+  if (s.athlete !== undefined && !validAthleteSettings(s.athlete)) {
+    return NextResponse.json({ error: 'Check your athlete settings and zone boundaries' }, { status: 400 });
+  }
+  const settings = { athlete: s.athlete, theme: s.theme, order: s.order, hidden: [...new Set(s.hidden)], priority: s.priority,
     range: s.range, vo2Sport: s.vo2Sport, restingHr: s.restingHr, maxHr: s.maxHr };
   const db = await createServerSupabase();
   const { data: { user } } = await db.auth.getUser();

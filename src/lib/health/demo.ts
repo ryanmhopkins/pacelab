@@ -17,8 +17,12 @@ export function exampleData(bounds: number[]) {
         started_at: new Date(bounds[i]-1*3600000).toISOString(),ended_at:new Date(bounds[i]+7*3600000).toISOString(),
         value: [425,450,390,475,440,460,430][cycle]+index*5,granularity:'interval',sport:'general' });
     }
-    if (dayIndex%5 === 0) observations.push({ id: 'vo2-'+i,external_id:'example-vo2-'+i,provider:'garmin',kind:'vo2max',
-      started_at:date,ended_at:date,value:45+(dayIndex%30)*.08,granularity:'point',sport:'running' });
+    if (dayIndex%3 === 0) {
+      for (const [offset,sport] of ['running','cycling','general'].entries()) {
+        observations.push({ id: 'vo2-'+sport+i, external_id:'example-vo2-'+sport+i, provider:offset === 2 ? 'apple_health' : 'garmin', kind:'vo2max',
+          started_at:date, ended_at:date, value:45+(dayIndex%30)*.08+offset*1.2, granularity:'point', sport });
+      }
+    }
     if (cycle !== 0) activities.push({ id:'example-workout-'+i,started_at:date,
       duration_min:[30,45,60,35,50,75,40][cycle],rpe:[3,5,7,4,6,7,5][cycle],avg_hr:null });
   }

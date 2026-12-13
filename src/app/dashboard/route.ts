@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 export function GET() {
   const document = dashboardDocument
     .replace('</head>', '<link rel="stylesheet" href="/dashboard-enhancements.css"></head>')
-    .replace('</body>', '<script src="/dashboard-enhancements.js" defer></script></body>');
+    .replace('</body>', '<script src="/dashboard-enhancements.js" defer></script><script src="/dashboard-selects.js" defer></script></body>');
   return new Response(document, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
