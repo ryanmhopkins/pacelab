@@ -284,3 +284,15 @@ svg text {fill:var(--ink-muted);}
   .zone-row-actions button {width:25px;height:27px;}
 }
 .visualization-radial circle.chart-hovered {fill:none!important;}
+#dashboard-modules {align-items:stretch;}
+#dashboard-modules > .dashboard-module {min-height:384px;}
+#dashboard-modules > [data-module="welcome"] {min-height:0;}
+#dashboard-modules > [data-module="time"],#dashboard-modules > [data-module="distance"],#dashboard-modules > [data-module="heart-rate"] {min-height:140px;}
+#dashboard-modules > [data-module="vo2max"] .health-chart {height:120px;}
+#dashboard-modules > [data-module="recent"] {min-height:0;}
+#dashboard-modules > [data-module="wearables"] {grid-column:span 12;min-height:0;}
+[data-module="wearables"] .dev-mini-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+@media(max-width:760px) {
+  #dashboard-modules > [data-module="time"],#dashboard-modules > [data-module="distance"],#dashboard-modules > [data-module="heart-rate"] {min-height:120px;}
+  [data-module="wearables"] .dev-mini-list {grid-template-columns:1fr;}
+}
