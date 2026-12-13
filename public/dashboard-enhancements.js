@@ -1025,14 +1025,9 @@
     document.dispatchEvent(new Event('pacelab-settings-ready'));
     loadInsights();
   }
-  const realCalendarButton=document.querySelector('.nav-btn[data-view="calendar"]');
-  if(realCalendarButton) realCalendarButton.onclick=()=>{location.href='/training';};
   const trainingLinks=document.createElement('div');
   trainingLinks.className='nav';
-  trainingLinks.innerHTML='<a class="nav-btn" href="/training?view=fitness">Fitness & load</a><a class="nav-btn" href="/training?view=import">Import workouts</a><a class="nav-btn" href="/training?view=wellness">Daily check-in</a>';
+  trainingLinks.innerHTML='<a class="nav-btn" href="/training">Saved training calendar</a><a class="nav-btn" href="/training?view=fitness">Fitness & load</a><a class="nav-btn" href="/training?view=import">Import workouts</a><a class="nav-btn" href="/training?view=wellness">Daily check-in</a>';
   document.querySelector('.sidebar .nav').append(trainingLinks);
-  document.querySelectorAll('#view-dashboard [onclick*="openPlanModal"]').forEach(button=>{
-    button.onclick=()=>{location.href='/training?plan=1';};
-  });
   initialize();
 })();
