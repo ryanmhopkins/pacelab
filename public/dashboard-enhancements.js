@@ -8,10 +8,10 @@
   };
   const originalModuleIds = Object.keys(labels);
   delete labels.compliance;
-  labels['workout-streak'] = 'Workout streak';
+  labels['workout-streak'] = 'Consistency';
   labels['goal-streak'] = 'Goal consistency';
-  const moduleIds = Object.keys(labels);
-  const defaultOrder = ['welcome','time','distance','heart-rate','workout-streak','goal-streak','activity','mix','steps','sleep','vo2max','load','progress','plan','recent','wearables'];
+  const moduleIds = Object.keys(labels).filter(id=>id!=='goal-streak');
+  const defaultOrder = ['welcome','time','distance','heart-rate','workout-streak','activity','mix','steps','sleep','vo2max','load','progress','plan','recent','wearables'];
   const providerNames = {garmin:'Garmin', coros:'COROS', apple_health:'Apple Health', suunto:'Suunto', zepp:'Zepp', fitbit:'Fitbit'};
   let settings = {theme:'system',order:[...defaultOrder],layoutVersion:3,hidden:[],priority:Object.keys(providerNames),
     range:7,vo2Sport:'running',restingHr:null,maxHr:null};
@@ -630,7 +630,13 @@
     }
   }
   const originalSpline=renderSplineChart;
-  renderSplineChart=function(){originalSpline();legacyChartData();};
+  renderSplineChart=function(){
+    const dates=['2026-11-29','2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05'];
+    const metric=settings.athlete?.units==='metric',unit=chartMetric==='distance'?(metric?'km':'mi'):'min';
+    const values=dates.map(date=>({label:new Date(date+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',timeZone:'UTC'}),value:workoutGroups.filter(g=>g.date===date).reduce((sum,g)=>sum+(chartMetric==='distance'?getPrimary(g).distanceMi*(metric?1.609344:1):getPrimary(g).durationMin),0)}));
+    document.getElementById('spline-chart').innerHTML=window.pacelabVisuals.bars(values,unit);
+    legacyChartData();
+  };
   const originalDashboard=renderDashboard;
   renderDashboard=function(){
     originalDashboard();
@@ -718,32 +724,30 @@
   function renderStreaks() {
     if(!historyInsights)return;
     const {workout,goals}=streakRows();
-    const workouts=streakLength(workout);
-    document.getElementById('health-workout-streak').innerHTML=heading('workout-streak')+
-      '<div class="streak-stat"><strong>'+workouts.current+'</strong><span>day workout streak</span><span class="streak-best">Best '+workouts.longest+' days</span></div>'+
-      heatmap(workout,'Workout activity calendar')+'<p class="health-caption">Each day counts once, across all canonical workouts. Today stays open until the day ends.</p>';
-    let goalStreaks=goals,period='days';
-    if(goalMetric==='training'){
-      const weeks=new Map();
-      goals.forEach(row=>weeks.set(row.week,row));
-      goalStreaks=[...weeks.values()];period='weeks';
-    }
-    const score=streakLength(goalStreaks);
-    document.getElementById('health-goal-streak').innerHTML=heading('goal-streak')+
-      '<div class="goal-calendar-toolbar"><select id="goal-streak-metric" aria-label="Goal tracker metric"><option value="steps">Daily steps</option><option value="sleep">Nightly sleep</option><option value="training">Weekly training time</option></select><span class="health-caption">Targets from Settings</span></div>'+
-      '<div class="streak-stat"><strong>'+score.current+'</strong><span>'+period+' meeting your goal</span><span class="streak-best">Best '+score.longest+' '+period+'</span></div>'+
-      heatmap(goals,'Goal completion calendar')+'<p class="health-caption">'+(goalMetric==='training'?'Each week is shaded by its recorded total.':'Unreported days remain empty.')+' History is compared with your current target.</p>';
-    document.getElementById('goal-streak-metric').value=goalMetric;
-    document.getElementById('goal-streak-metric').onchange=event=>{goalMetric=event.target.value;renderStreaks();};
+    const today=workout.at(-1)?.date;
+    if(!today)return;
+    const start=new Date(today+'T12:00:00Z');
+    const first=settings.athlete?.weekStart==='sunday'?0:1;
+    start.setUTCDate(start.getUTCDate()-((start.getUTCDay()-first+7)%7));
+    const week=Array.from({length:7},(_,i)=>{
+      const date=new Date(start.getTime()+i*86400000).toISOString().slice(0,10);
+      return workout.find(row=>row.date===date)||{date,value:0,minutes:0,met:false};
+    });
+    const minutes=week.reduce((sum,row)=>sum+row.minutes,0),target=settings.athlete?.weeklyMinutes??300;
+    const latest=historyInsights.days.at(-1),stepTarget=settings.athlete?.stepGoal||10000;
+    const bar=(label,value,goal,color)=>'<div class="consistency-goal"><div><span>'+label+'</span><strong>'+ (value===null?'No reading':fmt(value)+' / '+fmt(goal))+'</strong></div><div class="goal-track" role="progressbar" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+(value===null?0:Math.min(100,Math.round(value/Math.max(1,goal)*100)))+'"><i style="width:'+ (value===null?0:Math.min(100,value/Math.max(1,goal)*100))+'%;background:'+color+'"></i></div></div>';
+    document.getElementById('health-workout-streak').innerHTML=heading('workout-streak')+'<div class="consistency-grid"><div><div class="consistency-week"><strong>'+week.filter(row=>row.met).length+' active days</strong><span>This week</span></div><div class="week-markers">'+week.map(row=>'<span class="week-marker '+(row.met?'completed':'')+'" tabindex="0" data-value="'+escape(row.date+' · '+(row.date>today?'Upcoming':row.met?row.minutes+' recorded minutes':'No recorded workout'))+'"><i>'+(row.met?'✓':'·')+'</i>'+new Date(row.date+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'narrow',timeZone:'UTC'})+'</span>').join('')+'</div></div>'+bar('Weekly training · min',minutes,target,'var(--chart-color)')+bar('Daily steps',latest?.steps??null,stepTarget,'#2bb7a9')+'</div>';
+    document.getElementById('health-goal-streak').innerHTML='';
   }
   function metricVisualization(id,metric) {
     const visuals=window.pacelabVisuals;
     if(id==='workout-streak'||id==='goal-streak'){
       const rows=streakRows();
-      return heatmap(id==='workout-streak'?rows.workout:rows.goals,labels[id]);
+      return '<h3>Workout history</h3>'+heatmap(rows.workout,'Workout history')+'<h3>Daily step goals</h3>'+heatmap(rows.goals,'Goal history')+'<p class="health-caption">Best workout streak: '+streakLength(rows.workout).longest+' days. Rest days stay neutral in the weekly overview.</p>';
     }
     if(id==='time')return visuals.trend(metric.values,metric.unit,{area:true,cumulative:true});
-    if(id==='distance'||id==='wearables')return visuals.lollipop(metric.values,metric.unit);
+    if(id==='distance'||id==='activity')return visuals.bars(metric.values,metric.unit);
+    if(id==='wearables')return visuals.lollipop(metric.values,metric.unit);
     if(id==='mix')return visuals.donut(metric.values,metric.unit);
     if(id==='steps')return visuals.trend(metric.values,metric.unit,{area:true,target:settings.athlete?.stepGoal||10000});
     if(id==='sleep')return visuals.trend(metric.values,metric.unit,{dotsOnly:true,target:(settings.athlete?.sleepGoalMin||480)/60});
@@ -838,6 +842,7 @@
     const metric=metricSeries(id);
     document.getElementById('metric-detail-heading').textContent=labels[id];
     const card=grid.querySelector('[data-module="'+id+'"]');
+    metricOverlay.style.setProperty('--chart-color',getComputedStyle(card).getPropertyValue('--chart-color')||'#6388f7');
     const display=card.querySelector('.health-value,.kpi-val,#weekly-pct')?.textContent.trim();
     const body=metricOverlay.querySelector('.metric-detail-body');
     body.innerHTML='<span class="health-badge">'+(['steps','sleep','vo2max','load','workout-streak','goal-streak'].includes(id)&&!demo?'Synced data':'Example data')+'</span>'+

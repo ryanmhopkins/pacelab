@@ -296,3 +296,64 @@ svg text {fill:var(--ink-muted);}
   #dashboard-modules > [data-module="time"],#dashboard-modules > [data-module="distance"],#dashboard-modules > [data-module="heart-rate"] {min-height:120px;}
   [data-module="wearables"] .dev-mini-list {grid-template-columns:1fr;}
 }
+/* Compact overview with metric-specific color. */
+:root {--chart-color:#527df0;}
+[data-module="time"] {--chart-color:#38a7c6;}
+[data-module="distance"],[data-module="activity"] {--chart-color:#6388f7;}
+[data-module="heart-rate"] {--chart-color:#ed8295;}
+[data-module="steps"] {--chart-color:#2bb7a9;}
+[data-module="sleep"] {--chart-color:#aa8cf2;}
+[data-module="vo2max"] {--chart-color:#4cb5d3;}
+[data-module="load"] {--chart-color:#e7ad58;}
+[data-module="progress"] {--chart-color:#2bb7a9;}
+#dashboard-modules {gap:16px;}
+#dashboard-modules > .dashboard-module {min-height:280px;padding:18px;}
+#dashboard-modules > [data-module="welcome"] {min-height:0;padding:2px 0 6px;}
+#dashboard-modules > [data-module="time"],#dashboard-modules > [data-module="distance"],#dashboard-modules > [data-module="heart-rate"] {min-height:116px;}
+#dashboard-modules > [data-module="recent"],#dashboard-modules > [data-module="wearables"] {min-height:0;}
+#dashboard-modules > [data-module="goal-streak"] {display:none!important;}
+#dashboard-modules > [data-module="workout-streak"] {grid-column:span 12;min-height:150px;}
+.dashboard-module .health-value {font-size:27px;margin:7px 0 2px;}
+.dashboard-module .health-chart {height:132px;margin:8px 0 4px;}
+.dashboard-module .health-empty {min-height:130px;}
+.dashboard-module .card-header {min-height:28px;margin-bottom:8px;}
+.dashboard-module[data-module="activity"] #spline-chart {min-height:0;display:block;}
+#spline-chart .health-chart {height:190px;margin:0;}
+.dashboard-module[data-module="mix"] .donut-wrap {min-height:190px;gap:18px;}
+#donut-chart svg {width:190px;height:190px;flex-shrink:0;}
+#donut-chart svg circle:nth-child(2) {stroke:#6388f7!important;}
+#donut-chart svg circle:nth-child(3) {stroke:#2bb7a9!important;}
+#donut-chart svg circle:nth-child(4) {stroke:#aa8cf2!important;}
+#donut-chart svg circle:nth-child(5) {stroke:#e7ad58!important;}
+#donut-chart .legend-row:nth-child(1) .legend-dot {background:#6388f7!important;}
+#donut-chart .legend-row:nth-child(2) .legend-dot {background:#2bb7a9!important;}
+#donut-chart .legend-row:nth-child(3) .legend-dot {background:#aa8cf2!important;}
+#donut-chart .legend-row:nth-child(4) .legend-dot {background:#e7ad58!important;}
+.health-chart .chart-line {stroke:var(--chart-color,var(--accent));}
+.health-chart .chart-bar {fill:var(--chart-color,var(--accent));}
+.health-chart .chart-point {stroke:var(--chart-color,var(--accent));}
+.health-chart .viz-average {stroke:var(--chart-color,var(--accent))!important;}
+.health-chart .viz-target {stroke:var(--chart-color,var(--accent));}
+.mini-spark span,.pill-fill {background:var(--chart-color,var(--accent))!important;}
+.dashboard-module[data-module="progress"] .pill-bars {height:155px;padding-top:8px;}
+.dashboard-module[data-module="progress"] .pill-track {height:110px;}
+.consistency-grid {display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:28px;align-items:center;margin-top:12px;}
+.consistency-week {display:flex;gap:12px;align-items:baseline;font-size:12px;}
+.consistency-week strong {font-size:16px;}
+.consistency-week span {color:var(--ink-muted);}
+.week-markers {display:flex;gap:12px;margin-top:8px;}
+.week-marker {display:grid;justify-items:center;gap:4px;font-size:10px;color:var(--ink-muted);}
+.week-marker i {display:grid;place-items:center;width:23px;height:23px;border-radius:50%;font-style:normal;background:var(--bg-subtle);}
+.week-marker.completed i {background:#6388f7;color:#fff;}
+.consistency-goal > div:first-child {display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:10px;}
+.consistency-goal strong {font-size:12px;font-variant-numeric:tabular-nums;}
+.goal-track {height:6px;border-radius:9px;background:var(--bg-subtle);overflow:hidden;}
+.goal-track i {display:block;height:100%;border-radius:9px;transition:width .4s var(--motion-ease);}
+@media(max-width:760px) {
+  #dashboard-modules > .dashboard-module {grid-column:span 12;min-height:270px;}
+  #dashboard-modules > [data-module="welcome"],#dashboard-modules > [data-module="recent"],#dashboard-modules > [data-module="wearables"] {min-height:0;}
+  #dashboard-modules > [data-module="time"],#dashboard-modules > [data-module="distance"],#dashboard-modules > [data-module="heart-rate"] {min-height:112px;}
+  #dashboard-modules > [data-module="workout-streak"] {min-height:0;}
+  .consistency-grid {grid-template-columns:1fr;gap:18px;}
+  #donut-chart svg {width:160px;height:160px;}
+}

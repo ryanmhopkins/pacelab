@@ -1,7 +1,7 @@
 (() => {
   const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const number=value=>Number(value.toFixed(1)).toLocaleString();
-  const ink='var(--ink)',accent='var(--accent)',muted='var(--ink-muted)';
+  const ink='var(--ink)',accent='var(--chart-color,var(--accent))',muted='var(--ink-muted)';
   function pointAttributes(row,unit) {
     return ' tabindex="0" data-value="'+escape(row.label+': '+number(row.value)+' '+unit)+(row.source?' · '+escape(row.source):'')+'"';
   }
@@ -43,6 +43,20 @@
     content+=points.map(row=>'<circle class="chart-point" cx="'+row.x+'" cy="'+row.y+'" r="'+(dotsOnly?5:3.5)+'"'+pointAttributes(row,unit)+'/>').join('');
     content+='<text x="40" y="211">'+escape(points[0].label)+'</text><text x="580" y="211" text-anchor="end">'+escape(points.at(-1).label)+'</text>';
     return wrap(content,(cumulative?'Cumulative ':'')+(dotsOnly?'Nightly goal plot':unit+' trend'),220,dotsOnly?'sleep':'trend');
+  }
+  function bars(values,unit) {
+    if(!values.length)return '';
+    const daily=new Map();values.forEach(row=>daily.set(row.label,(daily.get(row.label)||0)+row.value));
+    values=[...daily].map(([label,value])=>({label,value}));
+    const max=Math.max(1,...values.map(row=>row.value))*1.15,slot=530/values.length,width=Math.min(42,slot*.65);
+    let content=axes(max,unit);
+    values.forEach((row,index)=>{
+      const x=44+slot*(index+.5),height=row.value/max*150;
+      content+='<rect class="chart-bar" x="'+(x-width/2)+'" y="'+(184-height)+'" width="'+width+'" height="'+height+'" rx="5"'+pointAttributes(row,unit)+'/>';
+      if(values.length<=14)content+='<text x="'+x+'" y="211" text-anchor="middle">'+escape(row.label)+'</text>';
+    });
+    if(values.length>14)content+='<text x="40" y="211">'+escape(values[0].label)+'</text><text x="580" y="211" text-anchor="end">'+escape(values.at(-1).label)+'</text>';
+    return wrap(content,'Daily '+unit+' bar chart',220,'bars');
   }
   function lollipop(values,unit) {
     values=values.slice(-10);
@@ -112,5 +126,5 @@
       '<text x="150" y="117" text-anchor="middle" class="viz-center">'+number(percent)+'%</text>'+
       '<text x="270" y="100">'+escape(description)+'</text><text x="270" y="123">against your current weekly goal</text>','Weekly progress',220,'radial');
   }
-  window.pacelabVisuals={trend,lollipop,donut,load,scatter,goalRing};
+  window.pacelabVisuals={bars,trend,lollipop,donut,load,scatter,goalRing};
 })();
