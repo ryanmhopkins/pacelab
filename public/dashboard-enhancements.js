@@ -213,10 +213,10 @@
     const width=360,height=116,bottom=94,pad=12;
     const max=Math.max(1,...values.map(item=>item.value));
     const min=kind==='line'?Math.max(0,Math.min(...values.map(item=>item.value))*.9):0;
-    const points=values.map((item,index)=>({...item,x:pad+(values.length===1?.5:index/(values.length-1))*(width-pad*2),
+    const points=values.map((item,index)=>({...item,x:pad+(values.length === 1 ? 0.5 : index / (values.length - 1))*(width-pad*2),
       y:bottom-(item.value-min)/(max-min||1)*76}));
     let content='';
-    if(kind==='bars') content=points.map((point,index)=>'<rect class="chart-bar" style="animation-delay:'+Math.min(index*20,300)+'ms" x="'+(point.x- Math.min(10,120/points.length))+'" y="'+point.y+'" width="'+Math.min(20,240/points.length)+'" height="'+Math.max(1,bottom-point.y)+'" rx="5"><title>'+escape(point.label+': '+fmt(point.value)+' '+unit)+'</title></rect>').join('');
+    if(kind==='bars') content=points.map((point,index)=>'<rect class="chart-bar" style="animation-delay:'+Math.min(index*20,300)+'ms" x="'+(point.x- Math.min(10,120/points.length))+'" y="'+point.y+'" width="'+Math.min(20,240/points.length)+'" height="'+Math.max(1,bottom-point.y)+'" rx="5"><title>'+escape(point.label+': '+Number(point.value.toFixed(1))+' '+unit)+'</title></rect>').join('');
     else {
       let path='M '+points[0].x+' '+points[0].y;
       for(let i=1;i<points.length;i++){const mid=(points[i-1].x+points[i].x)/2;path+=' C '+mid+' '+points[i-1].y+', '+mid+' '+points[i].y+', '+points[i].x+' '+points[i].y;}
