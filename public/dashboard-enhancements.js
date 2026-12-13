@@ -17,7 +17,7 @@
   const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const fmt = value => new Intl.NumberFormat().format(Math.round(value));
   const duration = value => Math.floor(value/60)+'h '+Math.round(value%60)+'m';
-  const dayLabel = value => new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const dayLabel = value => new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',...(settings.athlete?.timezone?{timeZone:settings.athlete.timezone}:{})});
   const root = document.getElementById('view-dashboard');
   const grid = document.createElement('div');
   grid.id = 'dashboard-modules';
@@ -59,41 +59,11 @@
   }
   const sidebarControls = document.createElement('div');
   sidebarControls.className = 'sidebar-controls';
-  sidebarControls.innerHTML = '<label class="theme-control">Appearance<select id="appearance" aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button class="btn-soft" id="sidebar-customize" aria-pressed="false">Customize dashboard</button><div id="organizer-panel" hidden><div class="module-picker"></div><button class="btn-soft" id="organizer-health-settings">Health settings</button><button class="btn-soft" id="reset-layout">Reset layout</button></div><div id="preference-status" role="status" aria-live="polite">Loading preferences…</div>';
+  sidebarControls.innerHTML = '<label class="theme-control">Appearance<select id="appearance" aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button class="btn-soft" id="sidebar-customize" aria-pressed="false">Customize dashboard</button><div id="organizer-panel" hidden><div class="module-picker"></div><button class="btn-soft" id="reset-layout">Reset layout</button></div><div id="preference-status" role="status" aria-live="polite">Loading preferences…</div>';
   document.querySelector('.sidebar').append(sidebarControls);
   const status = document.getElementById('preference-status');
-  const modalOverlay = document.createElement('div');
-  modalOverlay.className='overlay';
-  modalOverlay.id='customize-overlay';
-  modalOverlay.innerHTML = '<div class="modal narrow" id="health-customize" role="dialog" aria-modal="true" aria-labelledby="customize-heading"><button class="modal-close" aria-label="Close dashboard settings">×</button><h2 id="customize-heading">Health settings</h2><div class="settings-form"><label>Primary health source<select id="health-primary"></select></label><label>Resting heart rate (bpm)<input id="health-rest-hr" inputmode="numeric" type="number" min="25" max="120" placeholder="Optional"></label><label>Maximum heart rate (bpm)<input id="health-max-hr" inputmode="numeric" type="number" min="100" max="240" placeholder="Optional"></label><p class="health-caption">HR settings enable an estimated load for activities missing RPE. Use your measured values.</p><button class="btn-primary" id="apply-health-settings">Save settings</button></div></div>';
-  document.body.append(modalOverlay);
   const picker = sidebarControls.querySelector('.module-picker');
   picker.innerHTML = moduleIds.map(id => '<label><input type="checkbox" data-toggle-module="'+id+'" checked>'+labels[id]+'</label>').join('');
-  document.getElementById('health-primary').innerHTML = Object.entries(providerNames).map(([id,name]) => '<option value="'+id+'">'+name+'</option>').join('');
-  let modalReturnFocus;
-  function openCustomize() {
-    modalReturnFocus = document.activeElement;
-    document.querySelectorAll('[data-toggle-module]').forEach(input => input.checked = !settings.hidden.includes(input.dataset.toggleModule));
-    document.getElementById('health-primary').value = settings.priority[0];
-    document.getElementById('health-rest-hr').value = settings.restingHr ?? '';
-    document.getElementById('health-max-hr').value = settings.maxHr ?? '';
-    modalOverlay.classList.add('open');
-    modalOverlay.querySelector('button').focus();
-  }
-  function closeCustomize() {
-    modalOverlay.classList.remove('open');
-    modalReturnFocus?.focus();
-  }
-  modalOverlay.addEventListener('click',event => { if(event.target === modalOverlay) closeCustomize(); });
-  modalOverlay.querySelector('.modal-close').addEventListener('click',closeCustomize);
-  modalOverlay.addEventListener('keydown', event => {
-    if(event.key === 'Escape') closeCustomize();
-    if(event.key !== 'Tab') return;
-    const focusable=[...modalOverlay.querySelectorAll('button,input,select')];
-    const first=focusable[0],last=focusable.at(-1);
-    if(event.shiftKey && document.activeElement === first){event.preventDefault();last.focus();}
-    if(!event.shiftKey && document.activeElement === last){event.preventDefault();first.focus();}
-  });
   function setOrganizerMode(active) {
     editing = active;
     grid.classList.toggle('editing', active);
@@ -110,7 +80,6 @@
     });
   }
   document.getElementById('sidebar-customize').onclick = () => setOrganizerMode(!editing);
-  document.getElementById('organizer-health-settings').onclick = openCustomize;
   picker.addEventListener('change',event => {
     const id=event.target.dataset.toggleModule;
     if(!id) return;
@@ -202,16 +171,6 @@
     picker.querySelectorAll('input').forEach(input=>input.checked=true);
     queueSave();
   };
-  document.getElementById('apply-health-settings').onclick=()=>{
-    const rest=document.getElementById('health-rest-hr'),max=document.getElementById('health-max-hr');
-    if(!rest.reportValidity() || !max.reportValidity()) return;
-    const restingHr=rest.value===''?null:Number(rest.value),maxHr=max.value===''?null:Number(max.value);
-    if(restingHr!==null && maxHr!==null && maxHr<=restingHr){max.setCustomValidity('Maximum HR must exceed resting HR.');max.reportValidity();max.setCustomValidity('');return;}
-    settings.restingHr=restingHr;settings.maxHr=maxHr;
-    const first=document.getElementById('health-primary').value;
-    settings.priority=[first,...settings.priority.filter(id=>id!==first)];
-    queueSave();closeCustomize();
-  };
   function queueSave() {
     if(!ready || blocked) return;
     status.textContent='Saving…';
@@ -276,9 +235,9 @@
         '<div class="chart-tip">Latest available day · goal '+fmt(settings.athlete?.stepGoal || 10000)+' steps</div><p class="health-sources">'+escape(latest.sources.map(source=>providerNames[source]||source).join(' + '))+' · '+(latest.method==='daily-source'?'One daily source selected; intraday overlap unavailable':Number(latest.coverageHours.toFixed(1))+'h of reported intervals; gaps excluded')+'</p><details class="load-method"><summary>How steps are combined</summary>One source wins each overlap using your health source priority. Disjoint intervals are added. Partial intervals are prorated and labelled estimated. Daily totals are selected from one source only when interval data is absent. Device measurement errors and unreported gaps can affect totals.</details>';
     } else empty('steps','No step data yet','Steps appear when a connected provider supplies timestamped intervals or daily totals.');
     if(data.sleep.length) {
-      const latestSleep=data.sleep.at(-1),minutes=data.sleep.filter(row=>new Date(row.ended_at).toDateString()===new Date(latestSleep.ended_at).toDateString()).reduce((sum,row)=>sum+row.value,0);
+      const latestSleep=data.sleep.at(-1),minutes=data.sleep.filter(row=>dateKey(row.ended_at)===dateKey(latestSleep.ended_at)).reduce((sum,row)=>sum+row.value,0);
       const byDay=new Map();
-      data.sleep.forEach(row=>{const date=new Date(row.ended_at).toLocaleDateString();byDay.set(date,(byDay.get(date)||0)+row.value);});
+      data.sleep.forEach(row=>{const date=dateKey(row.ended_at);byDay.set(date,(byDay.get(date)||0)+row.value);});
       document.getElementById('health-sleep').innerHTML=heading('sleep')+'<div class="health-value">'+duration(minutes)+'</div><div class="health-caption">Sleep ending '+dayLabel(latestSleep.ended_at)+'</div>'+
         chart([...byDay].map(([label,value])=>({label,value:value/60})),'bars','hours')+'<div class="chart-tip">Nightly goal '+duration(settings.athlete?.sleepGoalMin || 480)+'</div><p class="health-sources">'+escape(providerNames[latestSleep.provider]||latestSleep.provider)+' · overlapping sessions use one preferred source</p>';
     } else empty('sleep','No sleep data yet','Provider-reported time asleep appears here when available. Overlapping wearable sessions are counted once.');
@@ -299,8 +258,8 @@
     const weekly=scored.filter(row=>Date.parse(row.started_at)>=new Date(data.days.at(-Math.min(7,data.days.length)).date).getTime()).reduce((sum,row)=>sum+row.value,0);
     const total=scored.reduce((sum,row)=>sum+row.value,0);
     if(scored.length) {
-      const byDay=new Map(data.days.map(day=>[new Date(day.date).toLocaleDateString(),0]));
-      scored.forEach(row=>{const day=new Date(row.started_at).toLocaleDateString();if(byDay.has(day))byDay.set(day,byDay.get(day)+row.value);});
+      const byDay=new Map(data.days.map(day=>[dateKey(day.date),0]));
+      scored.forEach(row=>{const day=dateKey(row.started_at);if(byDay.has(day))byDay.set(day,byDay.get(day)+row.value);});
       document.getElementById('health-load').innerHTML=heading('load','pacelab v1')+'<div class="health-value">'+fmt(weekly)+' <small>AU · last 7 days</small></div><div class="health-caption">'+fmt(total)+' AU in '+settings.range+' days · '+scored.length+' of '+data.load.length+' workouts scored · '+scored.filter(row=>row.estimated).length+' estimated</div>'+
         chart([...byDay].map(([label,value])=>({label,value})),'bars','AU')+'<div class="chart-tip">Recorded daily load · rest days and unreported days display zero</div>'+
         '<details class="load-method"><summary>How load is calculated</summary>Duration in minutes × session RPE (0–10), once per canonical workout. Missing RPE can use duration × [1 + 9 × heart-rate reserve] when your resting and maximum HR are set. HR reserve = (average HR − resting HR) ÷ (maximum HR − resting HR). This pacelab estimate is labelled separately. Missing duration or intensity remains unscored. These totals describe recorded training and do not predict injury or prescribe recovery.</details>';
@@ -311,8 +270,7 @@
   async function loadInsights() {
     insightController?.abort();
     insightController=new AbortController();
-    const today=new Date();today.setHours(0,0,0,0);
-    const bounds=Array.from({length:settings.range+1},(_,index)=>{const date=new Date(today);date.setDate(date.getDate()-settings.range+1+index);return date.getTime();});
+    const bounds = dayBoundaries(settings.range);
     const query=new URLSearchParams({start:String(bounds[0]),end:String(bounds.at(-1)),days:bounds.join(','),demo:demo?'1':'0'});
     try {
       const response=await fetch('/api/insights?'+query,{signal:insightController.signal});
@@ -349,7 +307,6 @@
   settingsButton.id='account-settings-button';
   settingsButton.textContent='Settings';
   sidebarControls.insertBefore(settingsButton,status);
-  document.getElementById('organizer-health-settings').remove();
   const accountOverlay=document.createElement('div');
   accountOverlay.className='overlay';
   accountOverlay.id='account-settings-overlay';
@@ -521,7 +478,7 @@
     settings.athlete=structuredClone(athleteDraft);settings.restingHr=rest;settings.maxHr=max;
     const primary=valueOf('athlete-source');settings.priority=[primary,...settings.priority.filter(value=>value!==primary)];
     message.textContent='Saving to your account…';
-    queueSave();updateGreeting();renderDashboard();
+    queueSave();updateGreeting();renderAll();
     if(lastInsights)renderInsights(lastInsights);
   });
 
@@ -580,7 +537,9 @@
     circles.forEach((circle,index)=>{
       const groups=workoutGroups.filter(group=>group.date===dates[index]);
       const value=groups.reduce((sum,group)=>sum+(chartMetric==='distance'?getPrimary(group).distanceMi:getPrimary(group).durationMin),0);
-      circle.dataset.value=dayLabel(dates[index]+'T12:00:00')+': '+value.toFixed(1)+(chartMetric==='distance'?' mi':' min');
+      const metric = settings.athlete?.units === 'metric';
+      const displayValue = chartMetric === 'distance' && metric ? value*1.609344 : value;
+      circle.dataset.value=dayLabel(dates[index]+'T12:00:00')+': '+displayValue.toFixed(1)+(chartMetric==='distance'?(metric?' km':' mi'):' min');
       circle.setAttribute('tabindex','0');
     });
     const legends=[...document.querySelectorAll('#donut-chart .legend-row')].map(row=>row.textContent.trim().replace(/\s+/g,' '));
@@ -660,12 +619,12 @@
       return {values,unit,description:'Planned sessions and their matched canonical workouts.'};
     }
     if(id==='heart-rate')unit='bpm';
-    if(id==='distance' || (id==='activity' && chartMetric==='distance'))unit='mi';
+    if(id==='distance' || (id==='activity' && chartMetric==='distance'))unit=settings.athlete?.units==='metric'?'km':'mi';
     groups.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(group=>{
       const primary=getPrimary(group);
       let value=primary.durationMin;
       if(unit==='bpm')value=primary.avgHr;
-      if(unit==='mi')value=primary.distanceMi;
+      if(unit==='mi' || unit==='km')value=primary.distanceMi*(unit==='km'?1.609344:1);
       values.push({label:dayLabel(group.date+'T12:00:00'),value,source:group.title,note:primary.model});
     });
     return {values,unit,description};
@@ -779,6 +738,74 @@
     return {...telemetry,zones};
   };
 
+  function dateKey(value) {
+    const zone=settings.athlete?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+  }
+  function dayBoundaries(range) {
+    const zone=settings.athlete?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const today=dateKey(Date.now()).split('-').map(Number);
+    const base=Date.UTC(today[0],today[1]-1,today[2]);
+    const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    return Array.from({length:range+1},(_,index)=>{
+      const target=base+(index-range+1)*86400000;
+      let instant=target;
+      for(let pass=0;pass<3;pass++){
+        const parts=Object.fromEntries(formatter.formatToParts(new Date(instant)).map(part=>[part.type,part.value]));
+        const wall=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute),Number(parts.second));
+        instant-=wall-target;
+      }
+      return instant;
+    });
+  }
+  window.pacelabCalendarWeeks = function() {
+    const isos=[...workoutGroups.map(group=>group.date),...plannedWorkouts.map(plan=>plan.date)].sort();
+    const first=new Date((isos[0]||'2026-11-23')+'T12:00:00Z');
+    const last=new Date((isos.at(-1)||'2026-12-05')+'T12:00:00Z');
+    const monday=settings.athlete?.weekStart==='monday';
+    first.setUTCDate(first.getUTCDate()-((first.getUTCDay()-(monday?1:0)+7)%7));
+    const headings=monday?['MON','TUE','WED','THU','FRI','SAT','SUN']:['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    document.querySelectorAll('.cal-head-cell').forEach((cell,index)=>{if(index<7)cell.textContent=headings[index];});
+    const weeks=[];
+    for(let day=first;day<=last;){
+      const dates=Array.from({length:7},()=>{
+        const iso=day.toISOString().slice(0,10);
+        const item={iso,label:day.toLocaleDateString(undefined,{timeZone:'UTC',month:'short',day:'numeric'}),today:iso===dateKey(Date.now())};
+        day=new Date(day.getTime()+86400000);
+        return item;
+      });
+      weeks.push({dates});
+    }
+    return weeks;
+  };
+  const unitText = new WeakMap();
+  function applyDisplayUnits() {
+    const metric=settings.athlete?.units==='metric';
+    for(const view of ['view-dashboard','view-calendar','view-detail']){
+      const container=document.getElementById(view);
+      const walker=document.createTreeWalker(container,NodeFilter.SHOW_TEXT);
+      let node;
+      while((node=walker.nextNode())){
+        if(node.parentElement.closest('.module-actions,.health-actions,.select-menu,.settings-form,.account-fields,script,style'))continue;
+        if(!unitText.has(node))unitText.set(node,node.textContent);
+        const original=unitText.get(node);
+        const converted=metric?original
+          .replace(/(\d+):(\d{2}) \/mi\b/g,(_,min,sec)=>paceText((Number(min)*60+Number(sec))/1.609344)+' /km')
+          .replace(/(\d+(?:\.\d+)?) mi\b/g,(_,value)=>(Number(value)*1.609344).toFixed(2)+' km')
+          .replace(/(\d+(?:\.\d+)?) mph\b/g,(_,value)=>(Number(value)*1.609344).toFixed(1)+' km/h')
+          .replace(/(\d+(?:\.\d+)?) lbs?\b/g,(_,value)=>(Number(value)*.45359237).toFixed(1)+' kg')
+          .replace(/(\d+(?:\.\d+)?) ft\b/g,(_,value)=>Math.round(Number(value)*.3048)+' m'):original;
+        if(node.textContent!==converted)node.textContent=converted;
+      }
+    }
+  }
+  const calendarWithPreferences=renderCalendar;
+  renderCalendar=function(){calendarWithPreferences();applyDisplayUnits();};
+  const detailWithPreferences=renderWorkoutDetail;
+  renderWorkoutDetail=function(){detailWithPreferences();applyDisplayUnits();};
+  const dashboardWithPreferences=renderDashboard;
+  renderDashboard=function(){dashboardWithPreferences();applyDisplayUnits();};
+
   async function initialize() {
     try {
       const response=await fetch('/api/dashboard-preferences');
@@ -793,7 +820,7 @@
       settings.hidden=settings.hidden.filter(id=>moduleIds.includes(id));
       version=data.version;ready=true;status.textContent=version?'Saved to your account':'Personalize your dashboard';
     } catch(error) { status.textContent=error.message; }
-    applyTheme();applyLayout();updateGreeting();
+    applyTheme();applyLayout();updateGreeting();renderAll();
     document.getElementById('health-range').value=String(settings.range);
     document.getElementById('health-data-mode').value = demo ? 'example' : 'synced';
     document.dispatchEvent(new Event('pacelab-settings-ready'));
