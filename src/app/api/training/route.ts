@@ -33,7 +33,7 @@ export async function GET() {
       const primary=group.raw_activities.find((row:{id:string})=>row.id===group.primary_activity_id);
       const load=activityLoad({id:group.id,started_at:group.started_at,duration_min:(primary?.duration_sec||0)/60,rpe:group.rpe,avg_hr:primary?.avg_hr_bpm??null},
         {priority:settings.priority||[],restingHr:settings.restingHr??null,maxHr:settings.maxHr??null});
-      return {...group,date:date(group.started_at),primary,load};
+      return {...group,id:group.id as string,date:date(group.started_at),primary,load};
     });
     const plans=plansResult.data.map(plan=>{
       const completed=activities.find(group=>group.id===plan.completed_group_id);
