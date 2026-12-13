@@ -283,3 +283,4 @@ svg text {fill:var(--ink-muted);}
   .zone-row-actions {gap:3px;}
   .zone-row-actions button {width:25px;height:27px;}
 }
+.visualization-radial circle.chart-hovered {fill:none!important;}

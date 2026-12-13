@@ -328,6 +328,7 @@
   settingsButton.className='btn-soft';
   settingsButton.id='account-settings-button';
   settingsButton.textContent='Settings';
+  settingsButton.disabled=true;
   sidebarControls.insertBefore(settingsButton,status);
   const accountOverlay=document.createElement('div');
   accountOverlay.className='overlay';
@@ -668,7 +669,7 @@
         months.add(month);
         content+='<text x="'+x+'" y="16">'+escape(new Date(row.date+'T12:00:00Z').toLocaleDateString(undefined,{month:'short',timeZone:'UTC'}))+'</text>';
       }
-      const opacity=row.value===null?0:row.met?1:row.ratio>0?Math.max(.18,Math.min(.68,row.ratio*.68)):.08;
+      const opacity=row.value===null?0:row.heatLevel!==undefined?row.heatLevel:row.met?1:row.ratio>0?Math.max(.18,Math.min(.68,row.ratio*.68)):.08;
       content+='<rect class="streak-cell" x="'+x+'" y="'+y+'" width="'+size+'" height="19" rx="3" fill="'+(row.value===null?'var(--bg-subtle)':'var(--accent)')+'" opacity="'+(row.value===null?1:opacity)+'" tabindex="0" data-value="'+escape(row.date+' · '+row.description)+'"/>';
     });
     return '<div class="health-chart visualization-heatmap"><svg role="img" aria-label="'+escape(name)+'" viewBox="0 0 600 215">'+content+'</svg></div><div class="heatmap-key"><span>Last 12 weeks</span><span class="heatmap-legend">Less <i></i><i></i><i></i><i></i> More</span></div>';
@@ -700,7 +701,7 @@
       const date=dateKey(day.date),record=workoutMap.get(date)||{count:0,minutes:0};
       const week=weekKey(date);
       weeklyTotals.set(week,(weeklyTotals.get(week)||0)+record.minutes);
-      return {date,value:record.count,minutes:record.minutes,met:record.count>0,ratio:Math.min(1,record.minutes/60),
+      return {date,value:record.count,heatLevel:record.count?Math.min(1,Math.max(.2,record.minutes/80)):.08,minutes:record.minutes,met:record.count>0,ratio:Math.min(1,record.minutes/60),
         description:record.count+' recorded workout'+(record.count===1?'':'s')+' · '+Math.round(record.minutes)+' min'};
     });
     const goals=days.map(day=>{
@@ -1016,7 +1017,7 @@
         : [...defaultOrder];
       settings.layoutVersion = 3;
       settings.hidden=settings.hidden.filter(id=>moduleIds.includes(id));
-      version=data.version;ready=true;status.textContent=version?'Saved to your account':'Personalize your dashboard';
+      version=data.version;ready=true;settingsButton.disabled=false;status.textContent=version?'Saved to your account':'Personalize your dashboard';
     } catch(error) { status.textContent=error.message; }
     applyTheme();applyLayout();updateGreeting();renderAll();
     document.getElementById('health-range').value=String(settings.range);
