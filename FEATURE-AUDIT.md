@@ -76,3 +76,14 @@ Sources used to implement this pass:
 - https://www.trainingpeaks.com/learn/articles/what-is-the-performance-management-chart/
 - https://github.com/garmin/fit-javascript-sdk
 - https://github.com/NaturalIntelligence/fast-xml-parser
+
+## Release verification — December 13, 2026
+
+- Vercel production build passed at commit `7ac3a02af6ac5882749cf6c773036b3020986209`; production alias points to this release.
+- All 15 pure calculation/validation tests passed.
+- Live signed-in test saved a 20-minute plan with planned RPE 5 and a clearly labeled synthetic wellness check-in.
+- Live GPX upload decoded 121 samples, retained the original privately, created one canonical workout, matched the plan and displayed on-target duration compliance. Server processing reported 505 ms for this small fixture. This is not an end-to-end latency percentile result.
+- Uploading the identical file again returned “already imported”; database verification confirmed one group and one source.
+- Fitness view reported 100 AU, CTL 2.4 AU/day, ATL 14.3 AU/day and prior-day form 0.0 for the first recorded session.
+- RLS is enabled on plans, check-ins and sample storage tables. Cross-account adversarial integration tests remain outstanding.
+- Real-device FIT/TCX exports, drag interaction across browsers, vendor delivery and representative high-volume files still require validation. The synthetic entries remain labeled in the testing account.
