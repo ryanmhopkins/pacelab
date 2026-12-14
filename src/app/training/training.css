@@ -58,3 +58,23 @@
 .training-step input {width:100%;}
 .training-step-preview {height:50px;display:flex;gap:3px;border-radius:8px;overflow:hidden;background:var(--bg-subtle);}
 @media(max-width:800px){.training-workspace{flex-direction:column;}.training-sidebar{width:100%;flex-direction:row;flex-wrap:wrap;padding:14px;gap:4px;}.training-brand{width:100%;margin:0 0 10px;}.training-sidebar>p{display:none;}.training-main{padding:18px;}.training-header h1{font-size:23px;}.training-stats{grid-template-columns:1fr;gap:10px;}.training-form-grid{grid-template-columns:1fr;}.training-activity-row{flex-wrap:wrap;}}
+/* Shared workspace rhythm with the redesigned overview. */
+.training-workspace {--bg-canvas:#f6f7fa;--bg-solid:#fff;--bg-subtle:#f0f3f8;--ink:#202938;--ink-secondary:#657187;--ink-muted:#79869a;--border:#e5e9f0;--border-strong:#d5dce7;--accent:#5278ee;--accent-soft:#eaf0ff;--accent-border:#b9cafa;}
+[data-theme="dark"] .training-workspace {--bg-canvas:#0e121a;--bg-solid:#171d29;--bg-subtle:#202838;--ink:#e5eaf3;--ink-secondary:#a1aec2;--ink-muted:#7c8ba3;--border:#252e3e;--border-strong:#364258;--accent:#8aa5ff;--accent-soft:#253451;--accent-border:#435b8f;}
+.training-sidebar {width:202px;background:var(--bg-canvas);padding:26px 14px;gap:4px;}
+.training-brand {font-size:21px;font-weight:650;padding-left:10px;}
+.training-sidebar>button,.training-sidebar>a:not(.training-brand) {border-radius:8px;font-size:12px;padding:10px 12px;}
+.training-main {max-width:1500px;padding:28px 32px;}
+.training-header {border-bottom:1px solid var(--border);padding-bottom:20px;}
+.training-header h1 {font-size:25px;font-weight:600;letter-spacing:-.8px;}
+.training-eyebrow {font-size:11px;}
+.training-card,.training-stats>div {border-radius:12px;padding:20px;box-shadow:none;}
+.training-card h2 {font-size:15px;font-weight:600;}
+.training-stats {gap:16px;}
+.training-stats strong {font-size:26px;font-weight:600;}
+.training-stats span {font-size:11px;}
+.training-workspace .training-primary {border-radius:8px;font-size:12px;}
+.training-calendar {border-radius:12px;}
+.training-day {min-height:130px;}
+.training-workspace button {border-radius:7px;}
+@media(max-width:760px){.training-sidebar{width:100%;}.training-main{padding:18px;}.training-header{gap:12px;}.training-header h1{font-size:22px;}.training-card{padding:16px;}}
