@@ -146,3 +146,14 @@ thead th {font-size:10px;font-weight:500;color:var(--ink-muted);}
 #dashboard-modules[data-focus="recovery"] > [data-module="sleep"] {order:4;}
 #dashboard-modules[data-focus="recovery"] > [data-module="workout-streak"] {order:5;grid-column:span 12;}
 @media(max-width:760px){#dashboard-modules[data-focus="recovery"] > .dashboard-module {grid-column:span 12;}}
+.health-toolbar {justify-content:flex-start;}
+.health-toolbar .health-actions {margin-left:auto;}
+.workspace-demo {font-size:10px;color:var(--ink-muted);padding:0 10px 20px;line-height:1.5;}
+.device-testing {margin-top:20px;max-width:440px;padding:18px;}
+.kpi-left > div:first-child:not(:last-child) {box-shadow:none;}
+#dashboard-modules > [data-module="steps"],#dashboard-modules > [data-module="sleep"],#dashboard-modules > [data-module="vo2max"],#dashboard-modules > [data-module="load"] {grid-column:span 6;}
+@media(max-width:760px){
+ .workspace-demo {padding:0 0 12px;}
+ .health-toolbar .health-actions {margin-left:0;}
+ #dashboard-modules > [data-module="steps"],#dashboard-modules > [data-module="sleep"],#dashboard-modules > [data-module="vo2max"],#dashboard-modules > [data-module="load"] {grid-column:span 12;}
+}

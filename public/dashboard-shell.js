@@ -15,6 +15,11 @@
     const training=nav.querySelector('.nav');
     if(training){const label=document.createElement('div');label.className='navigation-label';label.textContent='Training tools';training.before(label);}
   }
+  const testing=document.querySelector('.sidebar-footer');
+  const devices=document.getElementById('view-devices');
+  if(testing&&devices){testing.classList.add('device-testing');devices.append(testing);}
+  const banner=[...document.querySelectorAll('[role="status"]')].find(node=>node.textContent.startsWith('Demo workspace'));
+  if(banner){banner.removeAttribute('style');banner.className='workspace-demo';banner.textContent='Demo workspace · sample data';document.querySelector('.brand').after(banner);}
   const toolbar=document.querySelector('.health-toolbar');
   toolbar.querySelector('h2')?.remove();
   const tabs=document.createElement('div');tabs.className='overview-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Dashboard focus');
