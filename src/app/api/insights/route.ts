@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   const [wellness, groups, preferences] = await Promise.all([
     fetchWellness(),
     db.from('workout_groups').select('id,started_at,primary_activity_id,rpe,raw_activities(id,duration_sec,avg_hr_bpm)')
-      .eq('user_id',user.id).gte('started_at',new Date(start).toISOString()).lt('started_at',new Date(end).toISOString()).limit(2001),
+      .eq('user_id',user.id).eq('resolved',true).gte('started_at',new Date(start).toISOString()).lt('started_at',new Date(end).toISOString()).limit(2001),
     db.from('dashboard_preferences').select('settings').eq('user_id',user.id).maybeSingle(),
   ]);
   if (wellness.error || groups.error || preferences.error ||

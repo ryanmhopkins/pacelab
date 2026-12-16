@@ -57,6 +57,8 @@ export default async function Performance() {
           <Link href="/performance" aria-current="page">Overview</Link>
           <Link href="/training">Training</Link>
           <Link href="/training?view=wellness">Recovery</Link>
+          <Link href="/performance/planning">Planning</Link>
+          <Link href="/performance/analyst">Analyst</Link>
           <Link href="/performance/connections">Connections</Link>
         </nav>
         <div className="performance-settings">

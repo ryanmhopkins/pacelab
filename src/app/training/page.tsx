@@ -117,7 +117,17 @@ export default function TrainingPage(){
         <article className="training-card"><h2>Recorded workouts</h2>{!data.activities.length&&<p className="training-muted">Import your first workout to calculate recorded load.</p>}
           {data.activities.slice().reverse().map(activity=><div className="training-activity-row" key={activity.id}><div><strong>{activity.title}</strong><small>{formatDate(activity.date)} · {activity.load?activity.load.value+' AU'+(activity.load.estimated?' estimated':''):'Unscored'}</small></div>
             <label>Session RPE<input aria-label={'RPE for '+activity.title} type="number" min="1" max="10" defaultValue={activity.rpe??''} disabled={busy} onBlur={event=>{const rpe=Number(event.target.value);if(event.target.value&&rpe!==activity.rpe)post({action:'rate-workout',id:activity.id,rpe});}}/></label>
-            {activity.raw_activities.length>1&&<label>Primary source<select aria-label={'Primary source for '+activity.title} value={activity.primary_activity_id} onChange={event=>post({action:'choose-source',id:activity.id,source:event.target.value})}>{activity.raw_activities.map(source=><option value={source.id} key={source.id}>{source.device_model} · {Math.round(source.duration_sec/60)} min</option>)}</select></label>}
+            {activity.raw_activities.length > 1 && <div className="mt-2 space-y-2">
+              <label>Primary source<select aria-label={'Primary source for ' + activity.title} value={activity.primary_activity_id}
+                disabled={busy} onChange={event => post({ action: 'choose-source', id: activity.id, source: event.target.value })}>
+                {activity.raw_activities.map(source => <option value={source.id} key={source.id}>{source.device_model} · {Math.round(source.duration_sec / 60)} min</option>)}
+              </select></label>
+              {!activity.resolved && activity.primary_activity_id && <button type="button" disabled={busy}
+                onClick={() => post({ action: 'choose-source', id: activity.id, source: activity.primary_activity_id })}>Confirm primary source</button>}
+              {activity.raw_activities.filter(source => source.id !== activity.primary_activity_id).map(source =>
+                <button key={source.id} type="button" disabled={busy}
+                  onClick={() => post({ action: 'split-source', id: activity.id, source: source.id })}>Keep {source.device_model || source.provider} as a separate workout</button>)}
+            </div>}
           </div>)}
         </article>
       </>}

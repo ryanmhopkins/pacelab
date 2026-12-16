@@ -31,8 +31,8 @@ export async function GET() {
     const today=date(new Date().toISOString());
     const activities=groups.map(group=>{
       const primary=group.raw_activities.find((row:{id:string})=>row.id===group.primary_activity_id);
-      const load=activityLoad({id:group.id,started_at:group.started_at,duration_min:(primary?.duration_sec||0)/60,rpe:group.rpe,avg_hr:primary?.avg_hr_bpm??null},
-        {priority:settings.priority||[],restingHr:settings.restingHr??null,maxHr:settings.maxHr??null});
+      const load=group.resolved ? activityLoad({id:group.id,started_at:group.started_at,duration_min:(primary?.duration_sec||0)/60,rpe:group.rpe,avg_hr:primary?.avg_hr_bpm??null},
+        {priority:settings.priority||[],restingHr:settings.restingHr??null,maxHr:settings.maxHr??null}) : null;
       return {...group,id:group.id as string,date:date(group.started_at),primary,load};
     });
     const plans=plansResult.data.map(plan=>{
@@ -108,6 +108,12 @@ export async function POST(req: NextRequest) {
       const result=await db.from('workout_groups').update({rpe:body.rpe}).eq('id',body.id).eq('user_id',user.id).select('id').maybeSingle();
       if(result.error||!result.data)throw Error('Workout could not be updated.');
       return json({saved:true});
+    }
+    if (body.action === 'split-source') {
+      if (!uuid(body.id) || !uuid(body.source)) return json({ error: 'Invalid source.' }, 400);
+      const result = await db.rpc('split_workout_source', { group_id: body.id, source_id: body.source });
+      if (result.error) return json({ error: 'The workout source could not be separated.' }, 400);
+      return json({ id: result.data });
     }
     if(body.action==='choose-source'){
       if(!uuid(body.id)||!uuid(body.source))throw Error('Invalid source.');
