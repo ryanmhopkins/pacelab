@@ -1,16 +1,8 @@
-import dashboardDocument from './document';
+import { NextResponse, type NextRequest } from 'next/server';
 
-export const dynamic = 'force-dynamic';
-
-export function GET() {
-  const document = dashboardDocument
-    .replace('</head>', '<link rel="stylesheet" href="/dashboard-enhancements.css?v=workspace-20261214-r2"><link rel="stylesheet" href="/dashboard-shell.css?v=workspace-20261214-r2"></head>')
-    .replace('</body>', '<script src="/dashboard-visualizations.js?v=workspace-20261214-r2" defer></script><script src="/dashboard-enhancements.js?v=workspace-20261214-r2" defer></script><script src="/dashboard-shell.js?v=workspace-20261214-r2" defer></script><script src="/dashboard-selects.js?v=workspace-20261214-r2" defer></script></body>');
-  return new Response(document, {
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'private, no-store',
-      'X-Content-Type-Options': 'nosniff',
-    },
+export function GET(request: NextRequest) {
+  return NextResponse.redirect(new URL('/performance', request.url), {
+    status: 307,
+    headers: { 'Cache-Control': 'private, no-store' },
   });
 }

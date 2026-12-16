@@ -19,7 +19,7 @@ export default function LoginPage() {
 
     if (error) setMsg(error.message);
     else if (mode === 'signup') setMsg('Check your email to confirm your pacelab account.');
-    else window.location.href = '/dashboard';
+    else window.location.href = '/performance';
   }
 
   return (
@@ -29,7 +29,7 @@ export default function LoginPage() {
           pacelab<span className="text-[#3B66F5]">.</span>
         </div>
         <p className="text-sm text-[#5D6B82] mb-6">
-          {mode === 'signin' ? 'Sign in to your unified workout hub.' : 'Create your pacelab account.'}
+          {mode === 'signin' ? 'Sign in to your performance workspace.' : 'Create your pacelab account.'}
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <input

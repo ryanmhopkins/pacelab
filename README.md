@@ -27,3 +27,9 @@ Training load v1 uses duration in minutes × RPE once per canonical workout. Whe
 Health cards use real rows by default and offer explicit example data. The existing workout overview remains the original demo workspace. Layout, theme and HR settings save to the signed-in account with version conflict detection. Tests run on Node 22.18+ using node --test tests/health.test.mjs.
 
 Motion is independently implemented from the rounded monochrome charts at https://amicro.dev/mono-charts and panel/modal/layout patterns at https://transitions.dev with reduced-motion support.
+
+## Performance workspace
+
+The signed-in workspace opens at `/performance` and the existing `/dashboard` URL redirects there. Use `/training` for the saved training calendar, wellness check-ins, and FIT, GPX, or TCX imports.
+
+Remote MCP clients that accept custom bearer credentials can use `/api/mcp`. Create a 30-day read-only token at `/performance/connections` and set `Authorization: Bearer <token>`. The only tool available is `get_training_summary`, which accepts `days` of 7 or 30. See [the development log](docs/DEVELOPMENT_LOG.md) for verification and release status.

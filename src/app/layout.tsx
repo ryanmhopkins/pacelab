@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'pacelab',
-  description: 'A multi-wearable workout hub and training calendar.',
+  description: 'Personal performance intelligence for training and recovery.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

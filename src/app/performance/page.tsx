@@ -1,23 +1,108 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { createServerSupabase } from '../../lib/supabase/server';
+import { createServerSupabase } from '@/lib/supabase/server';
+import { weeklySummary } from '../../../lib/performance/weekly-summary';
+import { ThemeControl } from './theme-control';
+import './performance.css';
 
 export const dynamic = 'force-dynamic';
+
+const sevenDays = 7 * 24 * 60 * 60 * 1000;
+const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+
 export default async function Performance() {
- const db = await createServerSupabase();
- const {data:{user}} = await db.auth.getUser();
- if (!user) redirect('/login');
- const since = new Date(Date.now()-7*86400000).toISOString();
- const {data, error} = await db.from('workout_groups').select('id,title,sport_slug,started_at,ended_at').eq('user_id',user.id).eq('resolved',true).gte('started_at',since).lte('started_at',new Date().toISOString()).order('started_at',{ascending:false});
- const rows = data ?? [];
- const minutes = Math.round(rows.reduce((sum,r)=>sum+Math.max(0,Date.parse(r.ended_at)-Date.parse(r.started_at)),0)/60000);
- return <main className="mx-auto max-w-5xl px-6 py-10">
- <header className="flex items-center justify-between"><Link href="/" className="text-2xl font-bold">pacelab</Link><Link href="/dashboard" className="text-sm">Existing workspace</Link></header>
- <h1 className="mt-12 text-4xl font-bold tracking-tight">Performance overview</h1><p className="mt-2 text-ink-secondary">Your recorded training over the last seven days.</p>
- {error ? <p role="alert" className="mt-8">Training data could not be loaded. Please try again.</p> : <>
- <div className="mt-8 grid gap-4 sm:grid-cols-3">{[['Sessions',rows.length],['Elapsed minutes',minutes],['Sports',new Set(rows.map(r=>r.sport_slug)).size]].map(([label,value])=><section key={label} className="rounded-xl border border-current/10 p-5"><p className="text-sm text-ink-secondary">{label}</p><p className="mt-3 text-3xl font-semibold">{value}</p></section>)}</div>
- <h2 className="mt-10 text-xl font-semibold">Recent activities</h2>
- {rows.length===0 ? <p className="mt-4 text-ink-secondary">No resolved workouts in this period.</p> : <ul className="mt-4 divide-y divide-current/10">{rows.map(r=><li key={r.id} className="flex justify-between gap-4 py-4"><span>{r.title}<span className="ml-3 text-sm text-ink-secondary">{r.sport_slug}</span></span><time dateTime={r.started_at}>{r.started_at.slice(0,10)} UTC</time></li>)}</ul>}
- </>}
- </main>;
+  const db = await createServerSupabase();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) redirect('/login');
+
+  const now = Date.now();
+  const from = new Date(now - sevenDays).toISOString();
+  const to = new Date(now).toISOString();
+  const [workouts, preferences, cookieStore] = await Promise.all([
+    db.from('workout_groups')
+      .select('id,title,sport_slug,started_at,resolved,primary_activity_id,raw_activities!raw_activities_workout_group_id_fkey(id,duration_sec,distance_meters)')
+      .eq('user_id', user.id)
+      .gte('started_at', from)
+      .lt('started_at', to)
+      .order('started_at', { ascending: false })
+      .order('id')
+      .limit(501),
+    db.from('dashboard_preferences').select('settings').eq('user_id', user.id).maybeSingle(),
+    cookies(),
+  ]);
+
+  const preferredTheme = cookieStore.get('pacelab-theme')?.value ?? preferences.data?.settings?.theme;
+  const theme = preferredTheme === 'light' || preferredTheme === 'dark' ? preferredTheme : 'system';
+  const rows = workouts.data ?? [];
+  const complete = !workouts.error && rows.length <= 500;
+  const sessions = rows.flatMap(row => {
+    const primary = row.raw_activities.find(activity => activity.id === row.primary_activity_id);
+    if (!row.resolved || !primary || primary.duration_sec <= 0) return [];
+    return [{
+      id: row.id, title: row.title, sport: row.sport_slug, startedAt: row.started_at,
+      durationSeconds: primary.duration_sec, distanceMeters: primary.distance_meters,
+    }];
+  });
+  const report = weeklySummary(sessions, from, to);
+  const distanceCount = sessions.filter(session => session.distanceMeters !== null).length;
+  const needsSource = rows.length - sessions.length;
+
+  return (
+    <div className="performance-shell" data-performance-theme={theme}>
+      <header className="performance-header">
+        <Link href="/performance" className="performance-brand">pacelab</Link>
+        <nav aria-label="Workspace">
+          <Link href="/performance" aria-current="page">Overview</Link>
+          <Link href="/training">Training</Link>
+          <Link href="/training?view=wellness">Recovery</Link>
+          <Link href="/performance/connections">Connections</Link>
+        </nav>
+        <div className="performance-settings">
+          <ThemeControl initialTheme={theme} />
+          <form action={signOut}><button className="performance-control">Sign out</button></form>
+        </div>
+      </header>
+      <main className="performance-main">
+        <div className="performance-intro">
+          <div>
+            <h1>Performance overview</h1>
+            <p>Your recorded training over the last seven days.</p>
+          </div>
+          <Link className="performance-primary" href="/training?view=import">Import workout</Link>
+        </div>
+
+        {!complete ? <p role="alert" className="performance-empty">Your training history could not be loaded completely. Refresh to try again.</p> : <>
+          <dl className="performance-stats">
+            <div><dt>Sessions</dt><dd>{report.sessions}</dd></div>
+            <div><dt>Training time</dt><dd>{numbers.format(report.durationSeconds / 60)} <span>min</span></dd></div>
+            <div><dt>Recorded distance</dt><dd>{distanceCount ? <>{numbers.format(report.distanceMeters / 1609.344)} <span>mi</span></> : '—'}</dd>
+              {distanceCount > 0 && distanceCount < report.sessions && <small>{distanceCount} of {report.sessions} sessions</small>}</div>
+          </dl>
+          <section className="performance-activity" aria-labelledby="performance-recent">
+            <h2 id="performance-recent">Recent workouts</h2>
+            {needsSource > 0 && <p>{needsSource} {needsSource === 1 ? 'workout needs' : 'workouts need'} a confirmed primary source. <Link href="/training?view=import">Review workout sources</Link></p>}
+            {sessions.length === 0 ? <p className="performance-empty">No confirmed workouts in this period. Import a FIT, GPX, or TCX file to get started.</p> :
+              <ul>
+                {sessions.slice(0, 10).map(session => (
+                  <li key={session.id}>
+                    <div><strong>{session.title}</strong><span>{session.sport.replaceAll('_', ' ')}</span></div>
+                    <span>{numbers.format(session.durationSeconds / 60)} min</span>
+                    <time dateTime={session.startedAt}>{dateFormat.format(new Date(session.startedAt))} UTC</time>
+                  </li>
+                ))}
+              </ul>}
+          </section>
+        </>}
+      </main>
+    </div>
+  );
+}
+
+async function signOut() {
+  'use server';
+  const db = await createServerSupabase();
+  await db.auth.signOut({ scope: 'local' });
+  redirect('/login');
 }
