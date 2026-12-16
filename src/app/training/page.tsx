@@ -34,8 +34,9 @@ export default function TrainingPage(){
     const result=await response.json();
     if(!response.ok)throw Error(result.error||'Training data could not be loaded.');
     setData(result);
-    document.documentElement.dataset.theme=result.settings.theme==='dark'?'dark':
-      result.settings.theme==='light'?'light':matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+    const choice = document.cookie.match(/(?:^|; )pacelab-theme=(dark|light|system)(?:;|$)/)?.[1] ?? result.settings.theme;
+    document.documentElement.dataset.theme = choice === 'dark' || choice === 'light'
+      ? choice : matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
     return result as TrainingData;
   }
   useEffect(()=>{

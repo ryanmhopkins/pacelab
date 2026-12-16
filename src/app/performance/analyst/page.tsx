@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { billingConfig, membership } from '@/lib/performance/billing';
 import { analystConfig } from '@/lib/performance/analyst';
 import { deleteReport } from './actions';
 import { ReportControl } from './report-control';
@@ -14,10 +15,12 @@ export default async function Analyst() {
   const db = await createServerSupabase();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect('/login');
-  const [reports, cookieStore] = await Promise.all([
+  const billing = billingConfig();
+  const [reports, cookieStore, tier] = await Promise.all([
     db.from('performance_reports').select('id,analysis,created_at')
       .eq('user_id', user.id).eq('status', 'ready').order('created_at', { ascending: false }).limit(20),
     cookies(),
+    billing ? membership(db, user.id, billing.live).catch(() => null) : Promise.resolve(null),
   ]);
 
   return <div className="performance-shell" data-performance-theme={cookieStore.get('pacelab-theme')?.value ?? 'system'}>
@@ -30,7 +33,9 @@ export default async function Analyst() {
       <section className="performance-activity mt-6">
         <h2>New report</h2>
         <p>The report uses workout counts, duration, distance coverage, and sport totals.</p>
-        {analystConfig() ? <ReportControl /> : <p>AI report generation is currently unavailable.</p>}
+        {analystConfig() && tier === 'pro' ? <ReportControl /> : billing && tier === 'free'
+          ? <p><Link href="/performance/membership">Choose Pro</Link> to generate reports.</p>
+          : <p>AI report generation is currently unavailable.</p>}
       </section>
       <section className="performance-activity mt-4">
         <h2>Saved reports</h2>

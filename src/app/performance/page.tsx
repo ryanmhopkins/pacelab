@@ -60,6 +60,7 @@ export default async function Performance() {
           <Link href="/performance/planning">Planning</Link>
           <Link href="/performance/analyst">Analyst</Link>
           <Link href="/performance/connections">Connections</Link>
+          <Link href="/performance/membership">Membership</Link>
         </nav>
         <div className="performance-settings">
           <ThemeControl initialTheme={theme} />

@@ -14,7 +14,7 @@ Lean Next.js 15 + Supabase + Hybrid Wearable API starter (Direct Garmin & Google
 
 Use the Next.js framework preset and this package directory as the Vercel root. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY before building for sign-in. Set SUPABASE_SERVICE_ROLE_KEY only on the server. Set the Supabase Auth Site URL to the deployment origin before testing email confirmation. Run npm install followed by npm run build.
 
-The public home, login and privacy pages are included. The protected dashboard is a placeholder. Vendor routes are starter handlers. OAuth exchange, persistent ingestion and the Garmin callback are pending.
+The public home, login, and privacy pages are included. The protected workspace uses real account data. Terra activity persistence requires a verified account mapping. Garmin and Google Health onboarding remain pending.
 
 ## Health modules
 
@@ -24,7 +24,7 @@ Step aggregation partitions timestamped intervals and selects one preferred sour
 
 Training load v1 uses duration in minutes × RPE once per canonical workout. When RPE is missing and measured resting/max HR are provided, an optional pacelab estimate uses duration × (1 + 9 × HR reserve). HR reserve = (average HR − resting HR) / (max HR − resting HR). This is an unvalidated estimate in sRPE-equivalent AU. Missing intensity is unscored. The UI reports coverage and estimated sessions. No injury-risk or readiness prediction is made.
 
-Health cards use real rows by default and offer explicit example data. The existing workout overview remains the original demo workspace. Layout, theme and HR settings save to the signed-in account with version conflict detection. Tests run on Node 22.18+ using node --test tests/health.test.mjs.
+Health cards use real rows by default and offer explicit example data. The original demo dashboard is retained in the repository’s legacy history. The workspace overview uses only resolved, account-owned workouts. Layout, theme and HR settings save to the signed-in account with version conflict detection. Tests run on Node 22.18+ using node --test tests/health.test.mjs.
 
 Motion is independently implemented from the rounded monochrome charts at https://amicro.dev/mono-charts and panel/modal/layout patterns at https://transitions.dev with reduced-motion support.
 
@@ -33,3 +33,7 @@ Motion is independently implemented from the rounded monochrome charts at https:
 The signed-in workspace opens at `/performance` and the existing `/dashboard` URL redirects there. Use `/training` for the saved training calendar, wellness check-ins, and FIT, GPX, or TCX imports.
 
 Remote MCP clients that accept custom bearer credentials can use `/api/mcp`. Create a 30-day read-only token at `/performance/connections` and set `Authorization: Bearer <token>`. The only tool available is `get_training_summary`, which accepts `days` of 7 or 30. See [the development log](docs/DEVELOPMENT_LOG.md) for verification and release status.
+
+## Checks
+
+Run the existing Node test suites with `node --test tests/*.test.mjs`. To run the isolation and migration checks on a throwaway PostgreSQL-compatible instance, make `@electric-sql/pglite@0.3.16` available to Node or set `PACELAB_PGLITE_MODULE` to its local JavaScript entry point, then run `node tests/database/verify.mjs`.

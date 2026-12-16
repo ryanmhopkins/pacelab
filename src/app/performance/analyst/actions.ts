@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { billingConfig, membership } from '@/lib/performance/billing';
 import { analystConfig, produceAnalysis } from '@/lib/performance/analyst';
 
 const path = '/performance/analyst';
@@ -15,6 +16,10 @@ export async function generateReport(_state: string, form: FormData) {
 
   const config = analystConfig();
   if (!config) return 'AI report generation is currently unavailable.';
+  const billing = billingConfig();
+  if (!billing || await membership(db, user.id, billing.live).catch(() => null) !== 'pro') {
+    return 'An active Pro membership is required to generate a report.';
+  }
 
   const [week, month] = await Promise.all([
     db.rpc('performance_snapshot', { days: 7 }),
