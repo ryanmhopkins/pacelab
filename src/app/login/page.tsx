@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
 export default function LoginPage() {
@@ -8,18 +8,35 @@ export default function LoginPage() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [msg, setMsg] = useState<string | null>(null);
 
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('confirmation') === 'failed') {
+      setMsg('This confirmation link could not be used. Sign in if your account is already confirmed.');
+    }
+  }, []);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
+    setPending(true);
     setMsg(null);
-    const supabase = createClient();
-    const { error } =
-      mode === 'signin'
+    try {
+      const supabase = createClient();
+      const { data, error } = mode === 'signin'
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password });
+        : await supabase.auth.signUp({
+          email, password, options: { emailRedirectTo: location.origin + '/auth/confirm' },
+        });
 
-    if (error) setMsg(error.message);
-    else if (mode === 'signup') setMsg('Check your email to confirm your pacelab account.');
-    else window.location.href = '/performance';
+      if (error) setMsg(error.message);
+      else if (data.session) location.assign('/performance');
+      else setMsg('Check your email to confirm your pacelab account.');
+    } catch {
+      setMsg('Sign-in is temporarily unavailable. Try again shortly.');
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -34,6 +51,8 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <input
             type="email"
+            aria-label="Email address"
+            autoComplete="email"
             required
             placeholder="Email address"
             value={email}
@@ -42,19 +61,22 @@ export default function LoginPage() {
           />
           <input
             type="password"
+            aria-label="Password"
+            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
             required
-            minLength={8}
+            minLength={mode === 'signup' ? 8 : undefined}
             placeholder="Password (min 8 chars)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-xl border border-[#CBD5E9] px-4 py-2.5 text-sm outline-none focus:border-[#3B66F5]"
           />
-          {msg && <p className="text-xs text-[#3B66F5]">{msg}</p>}
+          {msg && <p role="status" className="text-xs text-[#3B66F5]">{msg}</p>}
           <button
             type="submit"
+            disabled={pending}
             className="w-full rounded-full bg-[#3B66F5] py-2.5 text-sm font-semibold text-white hover:bg-[#2E55DC]"
           >
-            {mode === 'signin' ? 'Sign In' : 'Create Account'}
+            {pending ? 'Working…' : mode === 'signin' ? 'Sign In' : 'Create Account'}
           </button>
         </form>
         <button

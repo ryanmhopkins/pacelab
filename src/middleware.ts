@@ -1,14 +1,14 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/privacy', '/api/webhooks', '/api/auth', '/api/mcp'];
+const PUBLIC_PATHS = ['/login', '/privacy', '/auth/confirm', '/api/webhooks', '/api/auth', '/api/mcp'];
 
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
   let response = NextResponse.next({ request });
-  const isPublic = request.nextUrl.pathname === '/' || PUBLIC_PATHS.some((p) =>
-    request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(p + '/')
-  );
-  if (isPublic) return response;
+  if (path === '/' || PUBLIC_PATHS.some(route => path === route || path.startsWith(route + '/'))) {
+    return response;
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -17,19 +17,27 @@ export async function middleware(request: NextRequest) {
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
+          for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
+          const refreshed = NextResponse.next({ request });
+          for (const cookie of response.cookies.getAll()) refreshed.cookies.set(cookie);
+          for (const { name, value, options } of cookiesToSet) refreshed.cookies.set(name, value, options);
+          response = refreshed;
         },
       },
-    }
+    },
   );
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    if (request.nextUrl.pathname.startsWith('/api/')) return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
-    return NextResponse.redirect(new URL('/login', request.url));
+    const denied = path.startsWith('/api/')
+      ? NextResponse.json({ error: 'Sign in required' }, { status: 401 })
+      : NextResponse.redirect(new URL('/login', request.url));
+    for (const cookie of response.cookies.getAll()) denied.cookies.set(cookie);
+    denied.headers.set('Cache-Control', 'private, no-store');
+    return denied;
   }
+
+  response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }
 
